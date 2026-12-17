@@ -26,6 +26,7 @@ Team PLJ는 온라인에 퍼진 사진의 삭제를 요청할 때 피해자와 �
 
 - [피해자와 플랫폼 에이전트의 업무 흐름](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%81%AC-%EC%9B%8C%ED%81%AC%ED%94%8C%EB%A1%9C%EC%9A%B0)
 - [에이전트 간 통신 규격(JSON)과 예제 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B3%B5%EB%AA%A8%EC%A0%84-%EA%B3%B5%EC%8B%9D-%EB%AC%B8%EC%84%9C%EC%9D%98-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EA%B0%84-%ED%86%B5%EC%8B%A0-%EA%B7%9C%EA%B2%A9%28JSON%29-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%98%88%EC%A0%9C-%EC%8B%9C%EC%97%B0-%EC%A0%95%EB%A6%AC)
+- [피해 유형별 통합 접수와 에이전트 실행 설계](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84) — 이성빈 · 건별 승인과 통합 시험
 
 ## 05. 얼굴 인식과 이미지 분석
 
@@ -46,6 +47,8 @@ Team PLJ는 온라인에 퍼진 사진의 삭제를 요청할 때 피해자와 �
 ## 07. 개발 명세와 역할 분담
 
 구현 범위와 담당자에 대한 논의는 [12월 17일 회의록](https://github.com/TeamPLJ/team/issues/25)에서 확인할 수 있습니다.
+
+- [공통 티켓 46개와 코어별 추가 작업, 두 분업안](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84#4-개발-명세와-역할-분담) — 티켓별 구현 명세와 의존성 확인 방법
 
 ## 08. 제출과 최종 결과
 
