@@ -4,6 +4,8 @@ Team PLJ는 온라인에 퍼진 사진의 삭제를 요청할 때 피해자와 �
 
 [팀 위키](https://github.com/TeamPLJ/team/wiki) · [공모전 저장소](https://github.com/TeamPLJ/open-agentic-web-challenge) · [팀 보드](https://github.com/orgs/TeamPLJ/projects/1)
 
+**서비스 설계**　[전체 구조도와 서비스 흐름](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84) · [담당별 작업 51개](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98-%EC%84%B8%EB%B6%80-%EB%AA%85%EC%84%B8) · [HTML 설계 브랜치](https://github.com/TeamPLJ/open-agentic-web-challenge/tree/sbleeedu1-ai/service-design/docs/service-design)
+
 ## 01. 프로젝트 소개와 기획
 
 - [출품 제안서 v3 · 2026년 12월 4일](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B8%B0%ED%9A%8D-%EC%A0%95%EB%A6%AC)
@@ -24,9 +26,9 @@ Team PLJ는 온라인에 퍼진 사진의 삭제를 요청할 때 피해자와 �
 
 ## 04. 시스템 구조와 에이전트 설계
 
-- [피해자와 플랫폼 에이전트의 업무 흐름](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%81%AC-%EC%9B%8C%ED%81%AC%ED%94%8C%EB%A1%9C%EC%9A%B0)
+- [전체 구조도](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84#architecture) · [서비스 흐름](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84#service) · [담당자 간 인계](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84#handoff) · [실행 순서](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84#workflow)
+- [피해자와 플랫폼 에이전트의 업무 흐름 · 12월 10일 조사](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%81%AC-%EC%9B%8C%ED%81%AC%ED%94%8C%EB%A1%9C%EC%9A%B0)
 - [에이전트 간 통신 규격(JSON)과 예제 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B3%B5%EB%AA%A8%EC%A0%84-%EA%B3%B5%EC%8B%9D-%EB%AC%B8%EC%84%9C%EC%9D%98-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EA%B0%84-%ED%86%B5%EC%8B%A0-%EA%B7%9C%EA%B2%A9%28JSON%29-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%98%88%EC%A0%9C-%EC%8B%9C%EC%97%B0-%EC%A0%95%EB%A6%AC)
-- [피해 유형별 통합 접수와 에이전트 실행 설계](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84) — 이성빈 · 건별 승인과 통합 시험
 
 ## 05. 얼굴 인식과 이미지 분석
 
@@ -46,10 +48,15 @@ Team PLJ는 온라인에 퍼진 사진의 삭제를 요청할 때 피해자와 �
 
 ## 07. 개발 명세와 역할 분담
 
-구현 범위와 담당자에 대한 논의는 [12월 17일 회의록](https://github.com/TeamPLJ/team/issues/25)에서 확인할 수 있습니다.
+[통합 접수 세부 명세](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98-%EC%84%B8%EB%B6%80-%EB%AA%85%EC%84%B8) · [AI 구현 자료](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98-%EC%84%B8%EB%B6%80-%EB%AA%85%EC%84%B8#ai)
 
-- [통합 접수 세부 명세](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98-%EC%84%B8%EB%B6%80-%EB%AA%85%EC%84%B8)
+- [박준 · 접수와 계획, 질문과 승인, 사건 관리](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85)
+- [이성빈 · 두 플랫폼 에이전트, 신고 양식, MCP와 가상 사이트](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85)
+- [정승희 · 공통 LLM 라우터, 도구 호출과 복구, 사진 대조](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85)
+- [팀 · 통합 시험, 규격 확인, 제출과 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%8B%9C%ED%97%98%EA%B3%BC-%EA%B3%B5%EB%AA%A8%EC%A0%84-%EC%A0%9C%EC%B6%9C)
+
+**HTML 공유본**　[브랜치에서 보기](https://github.com/TeamPLJ/open-agentic-web-challenge/tree/sbleeedu1-ai/service-design/docs/service-design) · [ZIP 받기](https://github.com/TeamPLJ/open-agentic-web-challenge/archive/refs/heads/sbleeedu1-ai/service-design.zip) 후 `docs/service-design/index.html` 열기
 
 ## 08. 제출과 최종 결과
 
-제출 준비에는 위의 **공모전 규격과 제출 요건**을 참고하세요. 제출 내역과 심사 결과는 확정되면 이곳에 기록합니다.
+[심사 환경 점검](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84#check)과 [통합 시험·규격 확인·제출](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%8B%9C%ED%97%98%EA%B3%BC-%EA%B3%B5%EB%AA%A8%EC%A0%84-%EC%A0%9C%EC%B6%9C)을 참고하세요. 제출 내역과 심사 결과는 확정되면 이곳에 기록합니다.
