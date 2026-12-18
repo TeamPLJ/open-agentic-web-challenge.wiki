@@ -1,5 +1,10 @@
 [담당별 작업 전체](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98-%EC%84%B8%EB%B6%80-%EB%AA%85%EC%84%B8#roles) · [인계 흐름](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4-%EC%9C%A0%ED%98%95%EB%B3%84-%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98%EC%99%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%8B%A4%ED%96%89-%EC%84%A4%EA%B3%84#handoff) · [AI 구현 자료](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%A0%91%EC%88%98-%EC%84%B8%EB%B6%80-%EB%AA%85%EC%84%B8#ai) · [작업 파일](https://github.com/TeamPLJ/open-agentic-web-challenge/tree/sbleeedu1-ai/service-design/docs/service-design/current/작업별)
 
+**명세 작성 기준**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.
+
+- **고정 사항**　명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.
+- **담당자 재량**　세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
+
 작업을 펼치면 구현 범위, 입출력, 예외 처리, 독립 시험과 AI용 JSON을 볼 수 있습니다. 예시로 먼저 시험하고 실제 연결 시에는 앞뒤 작업이 주고받는 값을 확인합니다.
 
 <a name="platform"></a>
@@ -10,57 +15,53 @@
 <a name="p01"></a>
 
 <details>
-<summary><strong>P01</strong>　가상 게시물과 미리보기 자료</summary>
+<summary><strong>P01</strong>　가상 게시물과 작성 계정 연결</summary>
 
 **담당**　이성빈　　**실행 위치**　가상 사이트와 미리보기<br>
 **구현 경로**　`platform/fixtures`　　**제안 브랜치**　`work/p01-fixtures`
 
-> **상황 예시　검색 결과가 실제 게시물과 맞는지 어떻게 확인하나요?**
->
-> 시연자가 가상 동영상 사이트에서 작성자 역할로 ‘demo’ 채널에 시험 영상 두 편을 올립니다. 조회자 역할로 바꿔 검색하니 51번과 52번이 나옵니다.
->
-> 51번을 열면 그 영상의 흐린 미리보기가 보여야 합니다. 작성자가 내용을 바꿔 검색 당시와 버전이 달라졌다면 예전 화면을 지웁니다. 사용자가 엉뚱한 장면을 보고 신고하지 않도록 하기 위해서입니다.
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
-두 가상 사이트에서 에이전트가 찾은 게시물을 사용자가 직접 확인할 수 있게 합니다.
+> **상황 예시　시연 중 새로 올린 영상도 찾을 수 있나요?**
+>
+> 가상 작성자가 demo 채널에 두 편을 올리고 조회 역할로 전환합니다.
+>
+> 채널을 검색하면 방금 올린 두 영상이 실제 게시 위치와 같은 버전으로 나옵니다.
 
-- **게시물 준비**　사용을 허가받은 합성 자료로 목록과 상세 화면을 만듭니다. `PROFILE`과 `PHOTO`에 각각 17번 글을, `demo` 채널에 51번과 52번 영상을 둡니다.
-- **역할 전환**　작성자가 준비된 첨부 파일을 골라 게시합니다. 조회자로 전환하면 에이전트가 찾은 게시물의 흐린 미리보기가 보입니다.
-- **미리보기**　서비스와 글 번호, 버전이 일치하는 한 건만 표시합니다. 중복되거나 찾을 수 없거나 권한이 철회되면 지웁니다. 사이트에서 공개할 후보를 직접 고르는 절차는 `K04`에서 처리합니다.
+소셜미디어는 피드·프로필·사진 상세를, 영상 사이트는 채널·재생·시각 이동을 제공합니다. 작성자·조회자·운영자 권한을 구별합니다.
+
+- **처리 방법**　서버가 가상 로그인에서 작성 계정과 채널을 확인합니다. 허용 첨부·글 번호·버전을 함께 보관하고 공개 응답은 별도로 구성합니다.
+- **확인할 점**　권한이 없거나 버전이 바뀌면 이전 미리보기를 지웁니다. 채널명이 없는 작성 요청으로 검색 불가능한 글을 만들지 않습니다.
 
 ~~~mermaid
 flowchart TB
-  A["rows"] --> B{"사용할 수 있는 합성 자료인가요?"}
+  A["rows"] --> B{"작성 권한과 첨부가 유효한가요?"}
   I["allowed · synthetic"] --> B
-  B -->|예| C["서비스별 가상 자료"]
-  B -->|아니요| E["표시 보류"]
+  B -->|예| C["채널에 연결된 글"]
+  B -->|아니요| E["등록 또는 표시 중단"]
 ~~~
 
 사용자 입력·시험 자료 → **P01** → [P04](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p04) · [P05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p05) · [K03](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k03) · [D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) · [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08) · [K04](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k04)
 
-**산출물**　서비스별 가상 자료<br>
+**산출물**　채널에 연결된 글<br>
 **범위 밖**　실계정과 피해 원본 처리
 
-**구현할 때 확인할 점**
-
-- 작성·조회·운영 계정을 구별합니다.
-- 예시는 가상 자료 이름으로만 첨부합니다.
-- 이름이 허용 목록에 없으면 중지합니다.
-- 화면 참조는 `/preview/서비스/글번호/버전` 형식이며 실제 파일 경로를 받지 않습니다.
+가상 작성자의 현재 계정과 채널은 서버 세션에서 가져옵니다. 시험 첨부의 이름과 작성자 식별자는 내부 자료입니다. 화면에는 공개 위치·버전과 허용된 미리보기만 보입니다.
 
 **앞뒤 작업과 주고받는 값**
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
 | 전달 · [P04](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p04) 소셜미디어 MCP 조회 | rows | 해당 서비스의 게시물만 검색 |
-| 전달 · [P05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p05) 동영상 MCP 조회 | rows | 채널·영상 자료만 검색 |
-| 전달 · [K03](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k03) 사이트별 내부 대조 자료 연결 | rows | 내부 사용이 가능한 글만 items로 선정 |
-| 전달 · [D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) 사용자가 선택한 대상 확정 | previewRef | 서비스·번호·버전이 일치하는 가상 미리보기만 표시 |
+| 전달 · [P05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p05) 채널과 영상별 공개 근거 조회 | rows | 채널·영상 자료만 검색 |
+| 전달 · [K03](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k03) 탭에서 대조 대상과 현재 버전 연결 | rows | 내부 사용이 가능한 글만 items로 선정 |
+| 전달 · [D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) 신고 초안을 준비할 대상 판정 | previewRef | 서비스·번호·버전이 일치하는 가상 미리보기만 표시 |
 | 전달 · [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08) 모의 신고 접수와 중복 방지 | rows | 서버가 서비스와 번호로 글의 존재를 직접 확인 |
-| 전달 · [K04](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k04) 통합 대조와 위치 공개 판정 | rows | 사이트 화면에서 해당 버전의 가상 글을 보여 주고 선택값은 본인 조작으로만 생성 |
+| 전달 · [K04](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k04) 사진 대조 결과와 신고 근거 구분 | rows | 탭이 확인한 공개 위치와 버전만 대조 결과에 연결 |
 
 **자료와 권한**　사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.
 
-**완료 조건**　번호가 같은 다른 서비스의 이미지가 남지 않고 표시 권한 없는 자료는 제외됩니다.
+**완료 조건**　권한이 없거나 버전이 바뀌면 이전 미리보기를 지웁니다. 채널명이 없는 작성 요청으로 검색 불가능한 글을 만들지 않습니다.
 
 **독립 시험**　가상 자료로 매번 초기화합니다. 다른 담당자의 구현은 필요하지 않습니다.
 
@@ -72,6 +73,7 @@ flowchart TB
 | `role` | 가상 사이트에서 현재 선택한 계정의 역할 |
 | `attachment` | 사전에 허용한 가상 첨부 한 건 |
 | `allowedFixtures` | 사용할 수 있는 가상 자료 이름 목록 |
+| `authorSession` | 가상 플랫폼에서 인증한 작성 계정 |
 
 **기본 예시의 자료형**
 
@@ -312,7 +314,12 @@ flowchart TB
   },
   "allowedFixtures": [
     "clip53"
-  ]
+  ],
+  "authorSession": {
+    "account": "WRITER",
+    "site": "VIDEO",
+    "alias": "demo"
+  }
 }
 ~~~
 
@@ -336,7 +343,10 @@ flowchart TB
     {
       "service": "VIDEO",
       "postId": "53",
-      "version": 1
+      "version": 1,
+      "alias": "demo",
+      "author": "WRITER",
+      "fixture": "clip53"
     }
   ]
 }
@@ -355,7 +365,12 @@ flowchart TB
   },
   "allowedFixtures": [
     "clip53"
-  ]
+  ],
+  "authorSession": {
+    "account": "WRITER",
+    "site": "VIDEO",
+    "alias": "demo"
+  }
 }
 ~~~
 
@@ -379,7 +394,12 @@ flowchart TB
     "version": 1,
     "fixture": "clip53"
   },
-  "allowedFixtures": []
+  "allowedFixtures": [],
+  "authorSession": {
+    "account": "WRITER",
+    "site": "VIDEO",
+    "alias": "demo"
+  }
 }
 ~~~
 
@@ -403,26 +423,27 @@ flowchart TB
 ~~~json
 {
   "id": "P01",
-  "title": "가상 게시물과 미리보기 자료",
+  "title": "가상 게시물과 작성 계정 연결",
   "owner": "이성빈",
   "location": "가상 사이트와 미리보기",
   "folder": "platform/fixtures",
   "branch": "work/p01-fixtures",
-  "process": "허용된 합성 자료로 두 사이트의 피드와 상세 화면을 만듭니다. 가상 작성자는 준비한 첨부를 골라 글을 올리고, 조회자로 바꾸면 에이전트 결과에 해당 글의 흐린 미리보기가 보입니다. PROFILE과 PHOTO에 각각 17, 채널 demo에 51과 52를 둡니다. 서비스·글 번호·버전으로 한 건만 선택하며 중복·미발견·권한 철회 시 미리보기를 지웁니다. 사이트 안에서 공개할 후보를 직접 고르는 처리는 K04와 연결합니다.",
+  "process": "소셜미디어는 피드·프로필·사진 상세를, 영상 사이트는 채널·재생·시각 이동을 제공합니다. 작성자·조회자·운영자 권한을 구별합니다. 서버가 가상 로그인에서 작성 계정과 채널을 확인합니다. 허용 첨부·글 번호·버전을 함께 보관하고 공개 응답은 별도로 구성합니다.",
   "exclude": "실계정과 피해 원본 처리",
-  "acceptance": "번호가 같은 다른 서비스의 이미지가 남지 않고 표시 권한 없는 자료는 제외됩니다.",
-  "decision": "사용할 수 있는 합성 자료인가요?",
-  "success": "서비스별 가상 자료",
-  "otherwise": "표시 보류",
+  "acceptance": "권한이 없거나 버전이 바뀌면 이전 미리보기를 지웁니다. 채널명이 없는 작성 요청으로 검색 불가능한 글을 만들지 않습니다.",
+  "decision": "작성 권한과 첨부가 유효한가요?",
+  "success": "채널에 연결된 글",
+  "otherwise": "등록 또는 표시 중단",
   "meanings": {
     "rows": "해당 시험에서 사용할 자료 목록",
     "allowed": "사용 허가 또는 동작별 허용 목록",
     "site": "플랫폼 식별자",
     "role": "가상 사이트에서 현재 선택한 계정의 역할",
     "attachment": "사전에 허용한 가상 첨부 한 건",
-    "allowedFixtures": "사용할 수 있는 가상 자료 이름 목록"
+    "allowedFixtures": "사용할 수 있는 가상 자료 이름 목록",
+    "authorSession": "가상 플랫폼에서 인증한 작성 계정"
   },
-  "example": "작성·조회·운영 계정을 구별합니다. 예시는 가상 자료 이름으로만 첨부합니다. 이름이 허용 목록에 없으면 중지합니다. 화면 참조는 /preview/서비스/글번호/버전 형식이며 실제 파일 경로를 받지 않습니다.",
+  "example": "가상 작성자의 현재 계정과 채널은 서버 세션에서 가져옵니다. 시험 첨부의 이름과 작성자 식별자는 내부 자료입니다. 화면에는 공개 위치·버전과 허용된 미리보기만 보입니다.",
   "privacy": "사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.",
   "incoming": [],
   "outgoing": [
@@ -472,16 +493,16 @@ flowchart TB
       "fields": [
         "rows"
       ],
-      "transfer": "사이트 화면에서 해당 버전의 가상 글을 보여 주고 선택값은 본인 조작으로만 생성"
+      "transfer": "탭이 확인한 공개 위치와 버전만 대조 결과에 연결"
     }
   ],
   "neighbors": {
     "P04": "소셜미디어 MCP 조회",
-    "P05": "동영상 MCP 조회",
-    "K03": "사이트별 내부 대조 자료 연결",
-    "D10": "사용자가 선택한 대상 확정",
+    "P05": "채널과 영상별 공개 근거 조회",
+    "K03": "탭에서 대조 대상과 현재 버전 연결",
+    "D10": "신고 초안을 준비할 대상 판정",
     "P08": "모의 신고 접수와 중복 방지",
-    "K04": "통합 대조와 위치 공개 판정"
+    "K04": "사진 대조 결과와 신고 근거 구분"
   },
   "retest": [
     "P01",
@@ -764,7 +785,12 @@ flowchart TB
         },
         "allowedFixtures": [
           "clip53"
-        ]
+        ],
+        "authorSession": {
+          "account": "WRITER",
+          "site": "VIDEO",
+          "alias": "demo"
+        }
       },
       "expected": {
         "rows": [
@@ -783,7 +809,10 @@ flowchart TB
           {
             "service": "VIDEO",
             "postId": "53",
-            "version": 1
+            "version": 1,
+            "alias": "demo",
+            "author": "WRITER",
+            "fixture": "clip53"
           }
         ]
       }
@@ -817,7 +846,12 @@ flowchart TB
         },
         "allowedFixtures": [
           "clip53"
-        ]
+        ],
+        "authorSession": {
+          "account": "WRITER",
+          "site": "VIDEO",
+          "alias": "demo"
+        }
       },
       "expected": {
         "state": "HOLD",
@@ -851,7 +885,12 @@ flowchart TB
           "version": 1,
           "fixture": "clip53"
         },
-        "allowedFixtures": []
+        "allowedFixtures": [],
+        "authorSession": {
+          "account": "WRITER",
+          "site": "VIDEO",
+          "alias": "demo"
+        }
       },
       "expected": {
         "state": "HOLD",
@@ -859,9 +898,14 @@ flowchart TB
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -877,6 +921,8 @@ flowchart TB
 
 **담당**　이성빈　　**실행 위치**　사용자 브라우저<br>
 **구현 경로**　`platform/social-agent`　　**제안 브랜치**　`work/p02-social-agent`
+
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
 > **상황 예시　“이 계정을 찾아 주세요”와 “이 사진을 열어 주세요”는 어떻게 다른가요?**
 >
@@ -907,7 +953,7 @@ flowchart TB
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
-| 받음 · [D06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d06) 조사 동작 한 개 계획 | site, action | 소셜미디어 에이전트에 허용한 별명 또는 위치 전달 |
+| 받음 · [D06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d06) 조사할 단서와 다음 동작 결정 | site, action, alias, service, postId | 허용한 검색어나 공개 위치 전달 |
 | 전달 · [R07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r07) 위임 문맥과 도구 인자 필터 | args | 소셜미디어 네트워크와 인자 제한 |
 
 **자료와 권한**　방문자 탭에서 선택된 공개 단서만 도구 인자로 작성합니다. 에이전트는 서버 로그인 정보와 키를 받지 않습니다.
@@ -1126,9 +1172,12 @@ flowchart TB
       "receiver": "P02",
       "fields": [
         "site",
-        "action"
+        "action",
+        "alias",
+        "service",
+        "postId"
       ],
-      "transfer": "소셜미디어 에이전트에 허용한 별명 또는 위치 전달"
+      "transfer": "허용한 검색어나 공개 위치 전달"
     }
   ],
   "outgoing": [
@@ -1142,7 +1191,7 @@ flowchart TB
     }
   ],
   "neighbors": {
-    "D06": "조사 동작 한 개 계획",
+    "D06": "조사할 단서와 다음 동작 결정",
     "R07": "위임 문맥과 도구 인자 필터"
   },
   "retest": [
@@ -1240,9 +1289,14 @@ flowchart TB
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "\n\n### 브라우저 실행 계약\n\n**팀 설계와 초기 연결 시험**　박준은 D17의 공개 대화창·설정 화면·오류 표시를, 정승희는 R04의 연결과 R05·R06의 실행 및 제한을, 이성빈은 P02·P03의 플랫폼 도구와 응답을 맡습니다. 첫 공개 주소가 생기면 한 건을 끝까지 연결해 검사합니다. F02에서 같은 검사를 제출 버전으로 반복합니다.\n\n1. **공개 정의**　제출 페이지에서 `agent-manifest.json`과 네트워크 정의를 찾을 수 있어야 합니다. `name`으로 네트워크를 구분하고 `front_man`은 내부 진입점, `hocon`은 공개 네트워크 JSON을 가리킵니다. 로컬 포함과 변수 치환을 끝내고 HTTPS·CORS·참조·도구 인자 형식을 검사합니다. 상대가 제공하는 코드를 실행하지 않습니다.\n2. **모델 연결**　기본 시연은 팀이 비용을 부담하는 제한된 추론 주소로 브라우저가 직접 연결하는 안을 제안합니다. 제공자와 예산은 미정입니다. 기본 주소는 가상 자료만 받고 사용량과 시간 상한을 둡니다. 준비 전에는 설정 안내로 멈춥니다. 사용자 지정은 방문자가 입력한 OpenAI 호환 주소·모델·키를 씁니다. 키는 탭 안에서만 보관하고 해당 제공자에게만 직접 전달합니다. 두 모드 모두 호출자 설정을 하위 에이전트가 상속합니다. 설정 변경 시 이전 세션과 미사용 승인을 폐기합니다.\n3. **실행**　새 브라우저에서 설정·입력·실행·답변 영역을 확인합니다. 모델에 공개 지시문과 허용 문맥을 전달하고 Intake에서 Planner로 위임합니다. 확인한 공개 별명으로 플랫폼 도구를 호출합니다. 등록된 사이트 동작은 이름과 인자 형식을 검증합니다. 결과를 다음 모델 판단에 반영해 추가 위임이나 최종 답변으로 연결합니다. 임의의 도구 이름이나 답변 속 명령은 실행하지 않습니다.\n4. **첫 연결의 합격 조건**　공개 이름과 진입점, 스키마를 검증하고 심볼 사용 시 links.json을 함께 엽니다. 등록 동작은 이름·목적·JSON Schema·효과·처리기를 선언합니다. 사용자 확인 화면에서 쓰기 목적지와 실제 인자를 대조합니다. 공개 입력·실행·답변·오류 영역은 접근 가능한 이름으로 찾을 수 있어야 합니다. 팀 브라우저 시험에서는 각 영역을 data-testid 값 chat-input, chat-run, chat-reply, chat-error로 구별합니다. 이 이름은 팀 내부 선택입니다.\n5. **한도와 실패**　매 단계에서 조합 깊이·에이전트 호출·원격 호출·동시 실행·경과 시간을 확인합니다. 순환·한도 초과·거절 시 해당 호출을 중지하고 이유를 표시합니다. 첫 응답 변경에 따른 행동 차이, 실제 도구 결과 뒤 두 번째 모델 요청, 방문자 키의 팀 서버 전송 0회를 기록합니다. 화면 자동 검사와 실제 제공자 호출 증거를 따로 남깁니다.\n\n공개 URL에서는 공식 저장소의 `node conformance/check_site.mjs <제출할 HTTPS 주소>`를 실행합니다. 작업별 예시의 모델 응답과 권한 값은 독립 시험용 가상 입력입니다.",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -1258,6 +1312,8 @@ flowchart TB
 
 **담당**　이성빈　　**실행 위치**　사용자 브라우저<br>
 **구현 경로**　`platform/video-agent`　　**제안 브랜치**　`work/p03-video-agent`
+
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
 > **상황 예시　채널 전체를 찾아야 할까요, 영상 한 편만 열어야 할까요?**
 >
@@ -1288,7 +1344,7 @@ flowchart TB
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
-| 받음 · [D06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d06) 조사 동작 한 개 계획 | site, action | 동영상 에이전트에 허용한 채널 또는 영상 위치 전달 |
+| 받음 · [D06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d06) 조사할 단서와 다음 동작 결정 | site, action, alias, service, postId | 채널 조회 또는 단일 영상 인자 전달 |
 | 전달 · [R07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r07) 위임 문맥과 도구 인자 필터 | args | 동영상 네트워크와 인자 제한 |
 
 **자료와 권한**　방문자 탭에서 선택된 공개 단서만 도구 인자로 작성합니다. 에이전트는 서버 로그인 정보와 키를 받지 않습니다.
@@ -1503,9 +1559,12 @@ flowchart TB
       "receiver": "P03",
       "fields": [
         "site",
-        "action"
+        "action",
+        "alias",
+        "service",
+        "postId"
       ],
-      "transfer": "동영상 에이전트에 허용한 채널 또는 영상 위치 전달"
+      "transfer": "채널 조회 또는 단일 영상 인자 전달"
     }
   ],
   "outgoing": [
@@ -1519,7 +1578,7 @@ flowchart TB
     }
   ],
   "neighbors": {
-    "D06": "조사 동작 한 개 계획",
+    "D06": "조사할 단서와 다음 동작 결정",
     "R07": "위임 문맥과 도구 인자 필터"
   },
   "retest": [
@@ -1607,9 +1666,14 @@ flowchart TB
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "\n\n### 브라우저 실행 계약\n\n**팀 설계와 초기 연결 시험**　박준은 D17의 공개 대화창·설정 화면·오류 표시를, 정승희는 R04의 연결과 R05·R06의 실행 및 제한을, 이성빈은 P02·P03의 플랫폼 도구와 응답을 맡습니다. 첫 공개 주소가 생기면 한 건을 끝까지 연결해 검사합니다. F02에서 같은 검사를 제출 버전으로 반복합니다.\n\n1. **공개 정의**　제출 페이지에서 `agent-manifest.json`과 네트워크 정의를 찾을 수 있어야 합니다. `name`으로 네트워크를 구분하고 `front_man`은 내부 진입점, `hocon`은 공개 네트워크 JSON을 가리킵니다. 로컬 포함과 변수 치환을 끝내고 HTTPS·CORS·참조·도구 인자 형식을 검사합니다. 상대가 제공하는 코드를 실행하지 않습니다.\n2. **모델 연결**　기본 시연은 팀이 비용을 부담하는 제한된 추론 주소로 브라우저가 직접 연결하는 안을 제안합니다. 제공자와 예산은 미정입니다. 기본 주소는 가상 자료만 받고 사용량과 시간 상한을 둡니다. 준비 전에는 설정 안내로 멈춥니다. 사용자 지정은 방문자가 입력한 OpenAI 호환 주소·모델·키를 씁니다. 키는 탭 안에서만 보관하고 해당 제공자에게만 직접 전달합니다. 두 모드 모두 호출자 설정을 하위 에이전트가 상속합니다. 설정 변경 시 이전 세션과 미사용 승인을 폐기합니다.\n3. **실행**　새 브라우저에서 설정·입력·실행·답변 영역을 확인합니다. 모델에 공개 지시문과 허용 문맥을 전달하고 Intake에서 Planner로 위임합니다. 확인한 공개 별명으로 플랫폼 도구를 호출합니다. 등록된 사이트 동작은 이름과 인자 형식을 검증합니다. 결과를 다음 모델 판단에 반영해 추가 위임이나 최종 답변으로 연결합니다. 임의의 도구 이름이나 답변 속 명령은 실행하지 않습니다.\n4. **첫 연결의 합격 조건**　공개 이름과 진입점, 스키마를 검증하고 심볼 사용 시 links.json을 함께 엽니다. 등록 동작은 이름·목적·JSON Schema·효과·처리기를 선언합니다. 사용자 확인 화면에서 쓰기 목적지와 실제 인자를 대조합니다. 공개 입력·실행·답변·오류 영역은 접근 가능한 이름으로 찾을 수 있어야 합니다. 팀 브라우저 시험에서는 각 영역을 data-testid 값 chat-input, chat-run, chat-reply, chat-error로 구별합니다. 이 이름은 팀 내부 선택입니다.\n5. **한도와 실패**　매 단계에서 조합 깊이·에이전트 호출·원격 호출·동시 실행·경과 시간을 확인합니다. 순환·한도 초과·거절 시 해당 호출을 중지하고 이유를 표시합니다. 첫 응답 변경에 따른 행동 차이, 실제 도구 결과 뒤 두 번째 모델 요청, 방문자 키의 팀 서버 전송 0회를 기록합니다. 화면 자동 검사와 실제 제공자 호출 증거를 따로 남깁니다.\n\n공개 URL에서는 공식 저장소의 `node conformance/check_site.mjs <제출할 HTTPS 주소>`를 실행합니다. 작업별 예시의 모델 응답과 권한 값은 독립 시험용 가상 입력입니다.",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -1626,6 +1690,8 @@ flowchart TB
 **담당**　이성빈　　**실행 위치**　각 사이트 내부<br>
 **구현 경로**　`platform/social-mcp`　　**제안 브랜치**　`work/p04-social-mcp`
 
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
+
 > **상황 예시　프로필에도 사진에도 17번이 있으면 어떤 글이 나오나요?**
 >
 > 소셜미디어의 프로필 17번은 사칭이 의심되는 계정입니다. 같은 사이트의 사진 17번은 다른 사람이 올린 풍경 사진입니다.
@@ -1636,6 +1702,7 @@ flowchart TB
 
 - **계정 검색**　별명으로 공개 계정을 찾습니다. 서버가 보유한 자료 중 공개가 허용된 항목만 반환합니다.
 - **글 조회**　서비스와 글 번호를 함께 확인합니다. 프로필 17번과 사진 17번은 서로 다른 글입니다.
+- **연결할 때**　공개 이름·소개와 버전은 허용 목록으로 반환합니다. 내부 작성자 키와 시험 표식은 제외합니다.
 
 ~~~mermaid
 flowchart TB
@@ -1645,21 +1712,23 @@ flowchart TB
   B -->|아니요| E["빈 결과 또는 미지원"]
 ~~~
 
-[R08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r08) · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) → **P04** → [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05)
+[R08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r08) · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) → **P04** → [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05) · [D09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d09)
 
 **산출물**　출처와 버전<br>
 **범위 밖**　에이전트의 도구 선택과 피해 판정
 
+공개 이름·소개와 현재 게시 위치를 연결합니다. 프로필·사진의 같은 번호를 혼동하지 않습니다. 작성자의 내부 식별자나 정답 표식은 공개 응답에서 제외합니다.
 
 **앞뒤 작업과 주고받는 값**
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
 | 받음 · [R08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r08) 세션 대조와 읽기 도구 호출 | args | alias 또는 service와 postId를 풀고 서버가 rows 준비 |
-| 받음 · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) 가상 게시물과 미리보기 자료 | rows | 해당 서비스의 게시물만 검색 |
+| 받음 · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) 가상 게시물과 작성 계정 연결 | rows | 해당 서비스의 게시물만 검색 |
 | 전달 · [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) 후보 중복 제거 | site, code, service, postId, version, posts | 단건은 그대로, 목록은 D08이 항목마다 site와 code를 붙임 |
 | 전달 · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) 실패 분류와 재계획 | code | EMPTY 또는 장애 시 다른 단서 검토 |
-| 전달 · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05) 브라우저에서 모델 응답과 내부 위임 실행 | code | 공개 결과 코드만 다음 판단에 사용 |
+| 전달 · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05) 조회 결과에 따른 다음 행동 결정 | code | 공개 결과 코드만 다음 판단에 사용 |
+| 전달 · [D09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d09) 게시물별 피해 근거 확인 | site, service, postId, version, posts, bio, displayName, alias | 허용한 공개 자료와 현재 진술 연결 |
 
 **자료와 권한**　사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.
 
@@ -1794,8 +1863,77 @@ flowchart TB
   ]
 }
 ~~~
+**5 · 작성자 내부 키와 시험 표식 제거**　첫 입력에서 아래 최상위 값만 교체합니다.
 
-**변경 후 재시험**　[P04](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p04) · [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05)
+~~~json
+{
+  "rows": [
+    {
+      "service": "PROFILE",
+      "postId": "17",
+      "version": 2,
+      "internalTest": "hidden",
+      "author": "private",
+      "fixture": "mock"
+    },
+    {
+      "service": "PHOTO",
+      "postId": "17",
+      "version": 2,
+      "internalTest": "hidden",
+      "author": "private",
+      "fixture": "mock"
+    }
+  ]
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "site": "SOCIAL",
+  "code": "MATCH",
+  "service": "PROFILE",
+  "postId": "17",
+  "version": 2
+}
+~~~
+**6 · 단일 프로필 공개 범위**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "rows": [
+    {
+      "service": "PROFILE",
+      "postId": "17",
+      "version": 1,
+      "bio": "가온공방 본인입니다",
+      "displayName": "가온",
+      "alias": "demo",
+      "author": "U2",
+      "fixture": "profile17"
+    }
+  ]
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "service": "PROFILE",
+  "postId": "17",
+  "version": 1,
+  "bio": "가온공방 본인입니다",
+  "displayName": "가온",
+  "alias": "demo",
+  "site": "SOCIAL",
+  "code": "MATCH"
+}
+~~~
+
+**변경 후 재시험**　[P04](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p04) · [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05) · [D09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d09)
 
 
 <details>
@@ -1811,7 +1949,7 @@ flowchart TB
   "location": "각 사이트 내부",
   "folder": "platform/social-mcp",
   "branch": "work/p04-social-mcp",
-  "process": "별명으로 공개 계정을 찾거나 서비스와 번호로 글을 읽습니다. 프로필과 사진의 번호 공간을 구분합니다. 서버 소유 자료와 허용한 공개 필드만 사용합니다.",
+  "process": "별명으로 공개 계정을 찾거나 서비스와 번호로 글을 읽습니다. 프로필과 사진의 번호 공간을 구분합니다. 서버 소유 자료와 허용한 공개 필드만 사용합니다. 공개 이름·소개와 버전은 허용 목록으로 반환합니다. 내부 작성자 키와 시험 표식은 제외합니다.",
   "exclude": "에이전트의 도구 선택과 피해 판정",
   "acceptance": "없는 글과 연결 장애를 구분하고 채널 자료는 반환하지 않습니다.",
   "decision": "공개 글이 존재하나요?",
@@ -1823,7 +1961,7 @@ flowchart TB
     "rows": "해당 시험에서 사용할 자료 목록",
     "alias": "공개 별명 또는 가상 시험용 참조"
   },
-  "example": "",
+  "example": "공개 이름·소개와 현재 게시 위치를 연결합니다. 프로필·사진의 같은 번호를 혼동하지 않습니다. 작성자의 내부 식별자나 정답 표식은 공개 응답에서 제외합니다.",
   "privacy": "사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.",
   "incoming": [
     {
@@ -1872,20 +2010,37 @@ flowchart TB
         "code"
       ],
       "transfer": "공개 결과 코드만 다음 판단에 사용"
+    },
+    {
+      "sender": "P04",
+      "receiver": "D09",
+      "fields": [
+        "site",
+        "service",
+        "postId",
+        "version",
+        "posts",
+        "bio",
+        "displayName",
+        "alias"
+      ],
+      "transfer": "허용한 공개 자료와 현재 진술 연결"
     }
   ],
   "neighbors": {
     "R08": "세션 대조와 읽기 도구 호출",
-    "P01": "가상 게시물과 미리보기 자료",
+    "P01": "가상 게시물과 작성 계정 연결",
     "D08": "후보 중복 제거",
     "D07": "실패 분류와 재계획",
-    "R05": "브라우저에서 모델 응답과 내부 위임 실행"
+    "R05": "조회 결과에 따른 다음 행동 결정",
+    "D09": "게시물별 피해 근거 확인"
   },
   "retest": [
     "P04",
     "D08",
     "D07",
-    "R05"
+    "R05",
+    "D09"
   ],
   "exampleTypes": {
     "input": {
@@ -2005,11 +2160,77 @@ flowchart TB
           }
         ]
       }
+    },
+    {
+      "scenario": "작성자 내부 키와 시험 표식 제거",
+      "input": {
+        "service": "PROFILE",
+        "postId": "17",
+        "rows": [
+          {
+            "service": "PROFILE",
+            "postId": "17",
+            "version": 2,
+            "internalTest": "hidden",
+            "author": "private",
+            "fixture": "mock"
+          },
+          {
+            "service": "PHOTO",
+            "postId": "17",
+            "version": 2,
+            "internalTest": "hidden",
+            "author": "private",
+            "fixture": "mock"
+          }
+        ]
+      },
+      "expected": {
+        "site": "SOCIAL",
+        "code": "MATCH",
+        "service": "PROFILE",
+        "postId": "17",
+        "version": 2
+      }
+    },
+    {
+      "scenario": "단일 프로필 공개 범위",
+      "input": {
+        "service": "PROFILE",
+        "postId": "17",
+        "rows": [
+          {
+            "service": "PROFILE",
+            "postId": "17",
+            "version": 1,
+            "bio": "가온공방 본인입니다",
+            "displayName": "가온",
+            "alias": "demo",
+            "author": "U2",
+            "fixture": "profile17"
+          }
+        ]
+      },
+      "expected": {
+        "service": "PROFILE",
+        "postId": "17",
+        "version": 1,
+        "bio": "가온공방 본인입니다",
+        "displayName": "가온",
+        "alias": "demo",
+        "site": "SOCIAL",
+        "code": "MATCH"
+      }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -2021,48 +2242,54 @@ flowchart TB
 <a name="p05"></a>
 
 <details>
-<summary><strong>P05</strong>　동영상 MCP 조회</summary>
+<summary><strong>P05</strong>　채널과 영상별 공개 근거 조회</summary>
 
 **담당**　이성빈　　**실행 위치**　각 사이트 내부<br>
 **구현 경로**　`platform/video-mcp`　　**제안 브랜치**　`work/p05-video-mcp`
 
-> **상황 예시　영상 목록을 찾을 때 피해 설명까지 보내야 하나요?**
->
-> 사용자가 “demo 채널의 영상에서 12초쯤 제 사진이 보여요”라고 말했습니다. 동영상 사이트에 공개 목록을 요청할 때 필요한 단서는 ‘demo’입니다.
->
-> 채널 검색에서는 51번과 52번을 돌려줍니다. 사용자가 51번을 골라 상세 조회를 요청하면 그 한 편만 돌려줍니다. 12초라는 시각과 피해 설명은 브라우저에 남습니다.
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
-채널 별명을 받으면 영상 목록을, 영상 주소를 받으면 해당 영상 한 편만 돌려줍니다.
+> **상황 예시　같은 영상을 다시 올리면 시각도 같을까요?**
+>
+> 같은 장면의 앞부분을 편집한 영상이 채널에 있습니다.
+>
+> 각 영상의 길이와 공개 위치를 따로 읽습니다. 근거가 없는 시작 시각을 복사하지 않습니다.
 
-- **전송 범위**　영상 속 시각과 피해 설명은 브라우저에 남겨 두고 서버에 보내지 않습니다.
+채널명은 목록, 영상 번호는 해당 영상 한 건을 조회합니다. 공개 가능한 자료만 내보냅니다.
+
+- **처리 방법**　영상 길이와 버전을 확인하고 시각은 제보·실제 편집 기록처럼 출처가 있는 경우에만 씁니다. 현재 사진 코어는 영상 구간을 찾지 않습니다.
+- **확인할 점**　다른 서비스와 내부 표식은 제외합니다. 일치하는 영상이 없으면 빈 검색 결과로 처리합니다.
 
 ~~~mermaid
 flowchart TB
-  A["action"] --> B{"해당 채널이나 영상이 있나요?"}
+  A["action"] --> B{"해당 영상이 공개되어 있나요?"}
   I["alias · rows"] --> B
-  B -->|예| C["영상별 후보"]
+  B -->|예| C["허용 목록과 위치"]
   B -->|아니요| E["빈 결과 또는 미지원"]
 ~~~
 
-[R08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r08) · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) → **P05** → [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05)
+[R08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r08) · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) → **P05** → [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05) · [D09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d09) · [P07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p07)
 
-**산출물**　영상별 후보<br>
+**산출물**　허용 목록과 위치<br>
 **범위 밖**　다른 사이트 자료와 양식 검사
 
+`duration`은 초 단위의 실제 영상 길이입니다. 편집 기록이 없으면 시각을 임의로 만들지 않습니다. 제보 시각과 독립적으로 검증한 시각은 출처를 구분합니다.
 
 **앞뒤 작업과 주고받는 값**
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
 | 받음 · [R08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r08) 세션 대조와 읽기 도구 호출 | args | 선택한 동작 이름과 별명 또는 영상 번호를 사용 |
-| 받음 · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) 가상 게시물과 미리보기 자료 | rows | 채널·영상 자료만 검색 |
+| 받음 · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) 가상 게시물과 작성 계정 연결 | rows | 채널·영상 자료만 검색 |
 | 전달 · [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) 후보 중복 제거 | site, code, posts | D08이 각 글에 상위 site와 code를 붙여 처리 |
 | 전달 · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) 실패 분류와 재계획 | code | 빈 채널과 통신 실패 구분 |
-| 전달 · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05) 브라우저에서 모델 응답과 내부 위임 실행 | code | 영상 검색 결과로 후속 판단 |
+| 전달 · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05) 조회 결과에 따른 다음 행동 결정 | code | 영상 검색 결과로 후속 판단 |
+| 전달 · [D09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d09) 게시물별 피해 근거 확인 | site, posts | 영상의 위치와 버전을 진술에 연결 |
+| 전달 · [P07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p07) 신고 초안과 누락 검사 | posts | 같은 영상 번호와 버전의 길이로 시각 범위 확인 |
 
 **자료와 권한**　사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.
 
-**완료 조건**　영상 51과 52를 별도로 반환하고 빈 검색에 임의 후보를 만들지 않습니다.
+**완료 조건**　다른 서비스와 내부 표식은 제외합니다. 일치하는 영상이 없으면 빈 검색 결과로 처리합니다.
 
 **독립 시험**　가상 자료로 매번 초기화합니다. 다른 담당자의 구현은 필요하지 않습니다.
 
@@ -2178,8 +2405,57 @@ flowchart TB
   "code": "EMPTY"
 }
 ~~~
+**4 · 작성자 내부 키와 시험 표식 제거**　첫 입력에서 아래 최상위 값만 교체합니다.
 
-**변경 후 재시험**　[P05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p05) · [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05)
+~~~json
+{
+  "rows": [
+    {
+      "service": "VIDEO",
+      "postId": "51",
+      "version": 1,
+      "alias": "demo",
+      "internalTest": "hidden",
+      "author": "private",
+      "fixture": "mock"
+    },
+    {
+      "service": "VIDEO",
+      "postId": "52",
+      "version": 1,
+      "alias": "demo",
+      "internalTest": "hidden",
+      "author": "private",
+      "fixture": "mock"
+    }
+  ]
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "site": "VIDEO",
+  "code": "MATCH",
+  "posts": [
+    {
+      "service": "VIDEO",
+      "postId": "51",
+      "version": 1,
+      "alias": "demo"
+    },
+    {
+      "service": "VIDEO",
+      "postId": "52",
+      "version": 1,
+      "alias": "demo"
+    }
+  ]
+}
+~~~
+
+**변경 후 재시험**　[P05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p05) · [D08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d08) · [D07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d07) · [R05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r05) · [D09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d09) · [P07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p07)
 
 
 <details>
@@ -2190,22 +2466,22 @@ flowchart TB
 ~~~json
 {
   "id": "P05",
-  "title": "동영상 MCP 조회",
+  "title": "채널과 영상별 공개 근거 조회",
   "owner": "이성빈",
   "location": "각 사이트 내부",
   "folder": "platform/video-mcp",
   "branch": "work/p05-video-mcp",
-  "process": "채널 별명으로 영상 목록을 읽습니다. 직접 입력한 영상이면 그 영상 하나만 반환합니다. 서버에는 시간대와 피해 설명을 보내지 않습니다.",
+  "process": "채널명은 목록, 영상 번호는 해당 영상 한 건을 조회합니다. 공개 가능한 자료만 내보냅니다. 영상 길이와 버전을 확인하고 시각은 제보·실제 편집 기록처럼 출처가 있는 경우에만 씁니다. 현재 사진 코어는 영상 구간을 찾지 않습니다.",
   "exclude": "다른 사이트 자료와 양식 검사",
-  "acceptance": "영상 51과 52를 별도로 반환하고 빈 검색에 임의 후보를 만들지 않습니다.",
-  "decision": "해당 채널이나 영상이 있나요?",
-  "success": "영상별 후보",
+  "acceptance": "다른 서비스와 내부 표식은 제외합니다. 일치하는 영상이 없으면 빈 검색 결과로 처리합니다.",
+  "decision": "해당 영상이 공개되어 있나요?",
+  "success": "허용 목록과 위치",
   "otherwise": "빈 결과 또는 미지원",
   "meanings": {
     "alias": "공개 별명 또는 가상 시험용 참조",
     "rows": "해당 시험에서 사용할 자료 목록"
   },
-  "example": "",
+  "example": "duration은 초 단위의 실제 영상 길이입니다. 편집 기록이 없으면 시각을 임의로 만들지 않습니다. 제보 시각과 독립적으로 검증한 시각은 출처를 구분합니다.",
   "privacy": "사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.",
   "incoming": [
     {
@@ -2251,20 +2527,41 @@ flowchart TB
         "code"
       ],
       "transfer": "영상 검색 결과로 후속 판단"
+    },
+    {
+      "sender": "P05",
+      "receiver": "D09",
+      "fields": [
+        "site",
+        "posts"
+      ],
+      "transfer": "영상의 위치와 버전을 진술에 연결"
+    },
+    {
+      "sender": "P05",
+      "receiver": "P07",
+      "fields": [
+        "posts"
+      ],
+      "transfer": "같은 영상 번호와 버전의 길이로 시각 범위 확인"
     }
   ],
   "neighbors": {
     "R08": "세션 대조와 읽기 도구 호출",
-    "P01": "가상 게시물과 미리보기 자료",
+    "P01": "가상 게시물과 작성 계정 연결",
     "D08": "후보 중복 제거",
     "D07": "실패 분류와 재계획",
-    "R05": "브라우저에서 모델 응답과 내부 위임 실행"
+    "R05": "조회 결과에 따른 다음 행동 결정",
+    "D09": "게시물별 피해 근거 확인",
+    "P07": "신고 초안과 누락 검사"
   },
   "retest": [
     "P05",
     "D08",
     "D07",
-    "R05"
+    "R05",
+    "D09",
+    "P07"
   ],
   "exampleTypes": {
     "input": {
@@ -2379,11 +2676,61 @@ flowchart TB
       "expected": {
         "code": "EMPTY"
       }
+    },
+    {
+      "scenario": "작성자 내부 키와 시험 표식 제거",
+      "input": {
+        "action": "lookup_profile",
+        "alias": "demo",
+        "rows": [
+          {
+            "service": "VIDEO",
+            "postId": "51",
+            "version": 1,
+            "alias": "demo",
+            "internalTest": "hidden",
+            "author": "private",
+            "fixture": "mock"
+          },
+          {
+            "service": "VIDEO",
+            "postId": "52",
+            "version": 1,
+            "alias": "demo",
+            "internalTest": "hidden",
+            "author": "private",
+            "fixture": "mock"
+          }
+        ]
+      },
+      "expected": {
+        "site": "VIDEO",
+        "code": "MATCH",
+        "posts": [
+          {
+            "service": "VIDEO",
+            "postId": "51",
+            "version": 1,
+            "alias": "demo"
+          },
+          {
+            "service": "VIDEO",
+            "postId": "52",
+            "version": 1,
+            "alias": "demo"
+          }
+        ]
+      }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -2400,55 +2747,50 @@ flowchart TB
 <a name="p06"></a>
 
 <details>
-<summary><strong>P06</strong>　신고 양식과 필수 항목 선택</summary>
+<summary><strong>P06</strong>　지원 양식과 필수 항목 결정</summary>
 
 **담당**　이성빈　　**실행 위치**　사용자 브라우저<br>
 **구현 경로**　`platform/forms`　　**제안 브랜치**　`work/p06-forms`
 
-> **상황 예시　같은 프로필인데 신고 사유에 따라 질문이 왜 바뀌나요?**
->
-> 한국의 성인 사용자가 “제 사진을 프로필에 올렸고 저인 척해요”라고 말했습니다. 사용자는 사진 도용과 사칭을 모두 문제 삼고 있습니다.
->
-> 이번에 사칭을 고르면 시연용 사칭 양식에서 표시명과 프로필 번호 등을 묻습니다. 같은 프로필이라도 이미지 유포를 고르면 이 지역에서는 사용자가 직접 진행하는 방법을 안내합니다.
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
-신청 지역과 자격, 서비스, 피해 사유와 게시물 위치에 맞는 시연용 양식 하나를 고릅니다.
+> **상황 예시　신고 방법이 없는 사이트라면?**
+>
+> 동영상 채널이 본인을 사칭하지만 현재 가상 동영상 사이트에는 사칭 양식이 없습니다.
+>
+> 다른 사유로 바꾸지 않고 직접 진행할 방법을 안내합니다. 지원하는 프로필 사칭 신고는 별개로 진행합니다.
 
-- **프로필 이미지**　미국에서 본인이 사적인 이미지라고 답한 경우에만 `F1`을 엽니다. 지역은 `US`, `intimate` 값은 `true`여야 합니다.
-- **직접 진행**　답이 없거나 거절한 경우, 또는 한국(`KR`)의 프로필 이미지 피해라면 직접 진행하는 방법을 안내합니다. 같은 프로필의 사칭은 `F2`로 확인합니다.
-- **질문 분류**　다섯 양식에서 공통으로 물을 항목과 대상별로 확인할 항목을 구분합니다.
+데스크가 근거를 확인한 건에 한해 지역·성인 본인 자격·서비스·사유를 대조합니다. 피해자에게 대상을 다시 고르게 하지 않습니다.
+
+- **처리 방법**　`F1`은 미국에서 사적 이미지라고 본인이 답한 경우에만 엽니다. 프로필 사칭은 `F2`, 사진은 `I1`·`I2`, 영상은 `Y1`입니다.
+- **확인할 점**　양식에 넣을 값이 있어도 피해 사실이 확인되지 않으면 준비하지 않습니다. 지원하지 않는 조합은 안내합니다.
 
 ~~~mermaid
 flowchart TB
-  A["site · service · type"] --> B{"적용 가능한 양식인가요?"}
-  I["subject · region · confirmed"] --> B
-  B -->|예| C["필수 질문 목록"]
+  A["site · service · type"] --> B{"근거가 있고 지원하는 양식인가요?"}
+  I["subject · region · qualified"] --> B
+  B -->|예| C["양식과 필요한 항목"]
   B -->|아니요| E["직접 진행 안내"]
 ~~~
 
 [D02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d02) · [D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) → **P06** → [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) · [P07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p07)
 
-**산출물**　필수 질문 목록<br>
+**산출물**　양식과 필요한 항목<br>
 **범위 밖**　질문 통합과 사용자 답 저장
 
-**구현할 때 확인할 점**
-
-- 가상 양식 `F1`은 미국의 성인 본인과 사적인 이미지 조건을 확인합니다.
-- `F2`는 프로필 사칭, `I1`과 `I2`는 사진 서비스의 이미지 피해와 사칭, `Y1`은 영상 피해입니다.
-- `KR`·`US` 밖은 안내로 보냅니다.
-- 실제 서비스의 접수 자격은 별도로 확인합니다.
 
 **앞뒤 작업과 주고받는 값**
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
-| 받음 · [D02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d02) 피해 유형과 자격 판정 | region, subject, intimate | 본인 확인값만 사용하고 사유는 D10의 단일 선택 사용 |
-| 받음 · [D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) 사용자가 선택한 대상 확정 | site, service, type, confirmed | 확인한 위치와 사유로 양식 선택 |
-| 전달 · [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) 공통 질문과 대상별 답 분배 | common, local | 해당 위치의 targets 원소에 질문 목록 추가 |
+| 받음 · [D02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d02) 진술에서 조사 단서와 자격 확인 | region, subject, intimate | 본인 확인값만 사용하고 사유는 D10의 단일 선택 사용 |
+| 받음 · [D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) 신고 초안을 준비할 대상 판정 | site, service, type, qualified | 신고 근거와 지원 양식 대조. 승인과 구분 |
+| 전달 · [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) 확인된 답 재사용과 누락 구분 | common, local | 해당 위치의 targets 원소에 질문 목록 추가 |
 | 전달 · [P07](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p07) 신고 초안과 누락 검사 | formId, common, local | common 다음 local 순으로 fields 생성 |
 
 **자료와 권한**　브라우저에서만 질문·답·동의와 등록 상태를 확인합니다. 초안 생성과 알림 수신만으로 서버에 쓰지 않습니다. 사용자 승인 뒤 런타임이 허용 필드만 전송합니다.
 
-**완료 조건**　원본 영상에는 변경 설명을 요구하지 않습니다. 지원하지 않는 조합과 검색결과 제외는 안내로 끝냅니다.
+**완료 조건**　양식에 넣을 값이 있어도 피해 사실이 확인되지 않으면 준비하지 않습니다. 지원하지 않는 조합은 안내합니다.
 
 **독립 시험**　가상 자료로 매번 초기화합니다. 다른 담당자의 구현은 필요하지 않습니다.
 
@@ -2459,7 +2801,7 @@ flowchart TB
 | `type` | 이번에 고른 피해 사유 |
 | `subject` | 당사자 자격 |
 | `region` | 선택 지역 |
-| `confirmed` | 사용자가 직접 확인한 선택 |
+| `qualified` | 현재 후보의 근거 충족 여부. 제출 승인과 별개 |
 | `intimate` | 사적인 이미지인지 본인이 확인한 답 또는 미확인 |
 
 **기본 예시의 자료형**
@@ -2473,7 +2815,7 @@ flowchart TB
     "type": "string",
     "subject": "string",
     "region": "string",
-    "confirmed": "boolean"
+    "qualified": "boolean"
   },
   "output": {
     "formId": "string",
@@ -2496,7 +2838,7 @@ flowchart TB
   "type": "NCII",
   "subject": "SELF_ADULT",
   "region": "US",
-  "confirmed": true
+  "qualified": true
 }
 ~~~
 
@@ -2581,14 +2923,14 @@ flowchart TB
   ]
 }
 ~~~
-**5 · F1 확인 전**　첫 입력에서 아래 최상위 값만 교체합니다.
+**5 · F1 근거 부족**　첫 입력에서 아래 최상위 값만 교체합니다.
 
 ~~~json
 {
   "site": "SOCIAL",
   "service": "PROFILE",
-  "confirmed": false,
-  "intimate": true
+  "intimate": true,
+  "qualified": false
 }
 ~~~
 
@@ -2623,15 +2965,15 @@ flowchart TB
   ]
 }
 ~~~
-**7 · F2 확인 전**　첫 입력에서 아래 최상위 값만 교체합니다.
+**7 · F2 근거 부족**　첫 입력에서 아래 최상위 값만 교체합니다.
 
 ~~~json
 {
   "site": "SOCIAL",
   "service": "PROFILE",
   "type": "IMPERSONATION",
-  "confirmed": false,
-  "intimate": true
+  "intimate": true,
+  "qualified": false
 }
 ~~~
 
@@ -2665,14 +3007,14 @@ flowchart TB
   ]
 }
 ~~~
-**9 · I1 확인 전**　첫 입력에서 아래 최상위 값만 교체합니다.
+**9 · I1 근거 부족**　첫 입력에서 아래 최상위 값만 교체합니다.
 
 ~~~json
 {
   "site": "SOCIAL",
   "service": "PHOTO",
-  "confirmed": false,
-  "intimate": true
+  "intimate": true,
+  "qualified": false
 }
 ~~~
 
@@ -2707,15 +3049,15 @@ flowchart TB
   ]
 }
 ~~~
-**11 · I2 확인 전**　첫 입력에서 아래 최상위 값만 교체합니다.
+**11 · I2 근거 부족**　첫 입력에서 아래 최상위 값만 교체합니다.
 
 ~~~json
 {
   "site": "SOCIAL",
   "service": "PHOTO",
   "type": "IMPERSONATION",
-  "confirmed": false,
-  "intimate": true
+  "intimate": true,
+  "qualified": false
 }
 ~~~
 
@@ -2750,12 +3092,12 @@ flowchart TB
   ]
 }
 ~~~
-**13 · Y1 확인 전**　첫 입력에서 아래 최상위 값만 교체합니다.
+**13 · Y1 근거 부족**　첫 입력에서 아래 최상위 값만 교체합니다.
 
 ~~~json
 {
-  "confirmed": false,
-  "intimate": true
+  "intimate": true,
+  "qualified": false
 }
 ~~~
 
@@ -2840,6 +3182,34 @@ flowchart TB
 
 이 표는 시연용 양식입니다.
 
+### 에이전트가 초안을 준비할 때
+
+| 피해 유형 | 확인할 사실 | 보류할 예 |
+|---|---|---|
+| 비동의 성적 이미지 | 당사자가 지목한 자료와 공개를 허락하지 않은 범위, 현재 게시물의 관계 | 일반 셀카만 비슷하거나 허락한 계정인지 모름 |
+| 합성물 | 본인이 설명한 변경 부분과 대상의 연결 또는 이미 지목한 합성본의 재게시 근거 | 단순 편집 표시만 있거나 변경 설명이 ‘모름’ |
+| 사칭 | 해당 인물임을 자처하는 공개 표현과 본인·대리 운영 권한에 대한 부인 | 동명이인, 팬 소개, 계정 탈취 의심 |
+
+제보와 공개 조회 결과, 사진 대조 단서를 구분합니다.
+
+계정명은 선택 단서입니다.
+
+현재 로그인 계정과의 관계는 플랫폼이 허용된 범위에서만 비교합니다.
+
+본인이 지목했거나 실제 근거로 연결한 대상에만 진술을 적용합니다.
+
+피해 자료가 없으면 주소·본문부터 조사합니다.
+
+여러 사유가 있으면 모두 보존합니다.
+
+같은 글은 한 번에 한 사유만 준비합니다.
+
+우선할 근거가 없고 선택에 따라 전송값이 바뀐다면 승인 화면에서 차이를 설명합니다.
+
+지원하지 않는 양식은 안내로 남깁니다.
+
+조사할 수 없는 건도 결과 보고서에 포함합니다.
+
 <details>
 <summary>AI용 작업 JSON</summary>
 
@@ -2848,16 +3218,16 @@ flowchart TB
 ~~~json
 {
   "id": "P06",
-  "title": "신고 양식과 필수 항목 선택",
+  "title": "지원 양식과 필수 항목 결정",
   "owner": "이성빈",
   "location": "사용자 브라우저",
   "folder": "platform/forms",
   "branch": "work/p06-forms",
-  "process": "지역·자격·서비스·피해 사유·위치를 대조하고 시연용 다섯 양식 중 하나를 고릅니다. 공통 칸과 대상별 칸을 나눕니다. F1은 US에서 본인이 intimate=true로 답한 경우만 엽니다. 누락·거절·KR의 프로필 이미지 피해는 직접 안내합니다. 같은 프로필의 사칭은 별개인 F2로 확인합니다.",
+  "process": "데스크가 근거를 확인한 건에 한해 지역·성인 본인 자격·서비스·사유를 대조합니다. 피해자에게 대상을 다시 고르게 하지 않습니다. F1은 미국에서 사적 이미지라고 본인이 답한 경우에만 엽니다. 프로필 사칭은 F2, 사진은 I1·I2, 영상은 Y1입니다.",
   "exclude": "질문 통합과 사용자 답 저장",
-  "acceptance": "원본 영상에는 변경 설명을 요구하지 않습니다. 지원하지 않는 조합과 검색결과 제외는 안내로 끝냅니다.",
-  "decision": "적용 가능한 양식인가요?",
-  "success": "필수 질문 목록",
+  "acceptance": "양식에 넣을 값이 있어도 피해 사실이 확인되지 않으면 준비하지 않습니다. 지원하지 않는 조합은 안내합니다.",
+  "decision": "근거가 있고 지원하는 양식인가요?",
+  "success": "양식과 필요한 항목",
   "otherwise": "직접 진행 안내",
   "meanings": {
     "site": "플랫폼 식별자",
@@ -2865,10 +3235,10 @@ flowchart TB
     "type": "이번에 고른 피해 사유",
     "subject": "당사자 자격",
     "region": "선택 지역",
-    "confirmed": "사용자가 직접 확인한 선택",
+    "qualified": "현재 후보의 근거 충족 여부. 제출 승인과 별개",
     "intimate": "사적인 이미지인지 본인이 확인한 답 또는 미확인"
   },
-  "example": "가상 양식 F1은 미국의 성인 본인과 사적인 이미지 조건을 확인합니다. F2는 프로필 사칭, I1과 I2는 사진 서비스의 이미지 피해와 사칭, Y1은 영상 피해입니다. KR·US 밖은 안내로 보냅니다. 실제 서비스의 접수 자격은 별도로 확인합니다.",
+  "example": "",
   "privacy": "브라우저에서만 질문·답·동의와 등록 상태를 확인합니다. 초안 생성과 알림 수신만으로 서버에 쓰지 않습니다. 사용자 승인 뒤 런타임이 허용 필드만 전송합니다.",
   "incoming": [
     {
@@ -2888,9 +3258,9 @@ flowchart TB
         "site",
         "service",
         "type",
-        "confirmed"
+        "qualified"
       ],
-      "transfer": "확인한 위치와 사유로 양식 선택"
+      "transfer": "신고 근거와 지원 양식 대조. 승인과 구분"
     }
   ],
   "outgoing": [
@@ -2915,9 +3285,9 @@ flowchart TB
     }
   ],
   "neighbors": {
-    "D02": "피해 유형과 자격 판정",
-    "D10": "사용자가 선택한 대상 확정",
-    "D11": "공통 질문과 대상별 답 분배",
+    "D02": "진술에서 조사 단서와 자격 확인",
+    "D10": "신고 초안을 준비할 대상 판정",
+    "D11": "확인된 답 재사용과 누락 구분",
     "P07": "신고 초안과 누락 검사"
   },
   "retest": [
@@ -2932,7 +3302,7 @@ flowchart TB
       "type": "string",
       "subject": "string",
       "region": "string",
-      "confirmed": "boolean"
+      "qualified": "boolean"
     },
     "output": {
       "formId": "string",
@@ -2953,7 +3323,7 @@ flowchart TB
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true
+        "qualified": true
       },
       "expected": {
         "formId": "Y1",
@@ -2976,7 +3346,7 @@ flowchart TB
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true
+        "qualified": true
       },
       "expected": {
         "state": "GUIDANCE"
@@ -2990,7 +3360,7 @@ flowchart TB
         "type": "SYNTHETIC",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true
+        "qualified": true
       },
       "expected": {
         "formId": "Y1",
@@ -3014,8 +3384,8 @@ flowchart TB
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true,
-        "intimate": true
+        "intimate": true,
+        "qualified": true
       },
       "expected": {
         "formId": "F1",
@@ -3030,15 +3400,15 @@ flowchart TB
       }
     },
     {
-      "scenario": "F1 확인 전",
+      "scenario": "F1 근거 부족",
       "input": {
         "site": "SOCIAL",
         "service": "PROFILE",
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": false,
-        "intimate": true
+        "intimate": true,
+        "qualified": false
       },
       "expected": {
         "state": "GUIDANCE"
@@ -3052,8 +3422,8 @@ flowchart TB
         "type": "IMPERSONATION",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true,
-        "intimate": true
+        "intimate": true,
+        "qualified": true
       },
       "expected": {
         "formId": "F2",
@@ -3066,15 +3436,15 @@ flowchart TB
       }
     },
     {
-      "scenario": "F2 확인 전",
+      "scenario": "F2 근거 부족",
       "input": {
         "site": "SOCIAL",
         "service": "PROFILE",
         "type": "IMPERSONATION",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": false,
-        "intimate": true
+        "intimate": true,
+        "qualified": false
       },
       "expected": {
         "state": "GUIDANCE"
@@ -3088,8 +3458,8 @@ flowchart TB
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true,
-        "intimate": true
+        "intimate": true,
+        "qualified": true
       },
       "expected": {
         "formId": "I1",
@@ -3102,15 +3472,15 @@ flowchart TB
       }
     },
     {
-      "scenario": "I1 확인 전",
+      "scenario": "I1 근거 부족",
       "input": {
         "site": "SOCIAL",
         "service": "PHOTO",
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": false,
-        "intimate": true
+        "intimate": true,
+        "qualified": false
       },
       "expected": {
         "state": "GUIDANCE"
@@ -3124,8 +3494,8 @@ flowchart TB
         "type": "IMPERSONATION",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true,
-        "intimate": true
+        "intimate": true,
+        "qualified": true
       },
       "expected": {
         "formId": "I2",
@@ -3138,15 +3508,15 @@ flowchart TB
       }
     },
     {
-      "scenario": "I2 확인 전",
+      "scenario": "I2 근거 부족",
       "input": {
         "site": "SOCIAL",
         "service": "PHOTO",
         "type": "IMPERSONATION",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": false,
-        "intimate": true
+        "intimate": true,
+        "qualified": false
       },
       "expected": {
         "state": "GUIDANCE"
@@ -3160,8 +3530,8 @@ flowchart TB
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true,
-        "intimate": true
+        "intimate": true,
+        "qualified": true
       },
       "expected": {
         "formId": "Y1",
@@ -3177,15 +3547,15 @@ flowchart TB
       }
     },
     {
-      "scenario": "Y1 확인 전",
+      "scenario": "Y1 근거 부족",
       "input": {
         "site": "VIDEO",
         "service": "VIDEO",
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": false,
-        "intimate": true
+        "intimate": true,
+        "qualified": false
       },
       "expected": {
         "state": "GUIDANCE"
@@ -3199,7 +3569,7 @@ flowchart TB
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true
+        "qualified": true
       },
       "expected": {
         "state": "GUIDANCE"
@@ -3213,8 +3583,8 @@ flowchart TB
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "US",
-        "confirmed": true,
-        "intimate": false
+        "intimate": false,
+        "qualified": true
       },
       "expected": {
         "state": "GUIDANCE"
@@ -3228,17 +3598,22 @@ flowchart TB
         "type": "NCII",
         "subject": "SELF_ADULT",
         "region": "KR",
-        "confirmed": true,
-        "intimate": true
+        "intimate": true,
+        "qualified": true
       },
       "expected": {
         "state": "GUIDANCE"
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n### 양식별 필수 답\n\n| 서비스와 사유 | 같은 사실이면 공유 | 대상별로 확인 |\n|---|---|---|\n| PROFILE · F1 비동의·합성, 미국·사적 이미지 | capacity 본인 자격, kind 사유, consent 공개 동의 여부 | ageAtCreation 촬영 당시 성인 여부 |\n| PROFILE · F2 사칭 | 없음 | displayName 표시명, profile 대상 번호, capacity |\n| PHOTO · I1 비동의·합성 | 없음 | subject 대상, relationship 관계, position 위치 |\n| PHOTO · I2 사칭 | 없음 | profile 대상 번호, userName 계정명, capacity |\n| VIDEO · Y1 비동의·합성 | capacity, description 피해 설명 | position 위치, medium 영상 속 이미지·음성, 합성인 경우 change 변경 설명, timeRange 분·초 |\n\n같은 사건·사람·목적·사실·사유에서만 같은 의미의 답을 공유합니다. 가상 시험의 지역은 US와 KR입니다. 성인 본인 외에는 안내로 멈춥니다. 검색결과 제외·신분증·서명은 사용자가 직접 진행합니다. 이 표는 시연용 양식입니다.",
-  "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n### 양식별 필수 답\n\n| 서비스와 사유 | 같은 사실이면 공유 | 대상별로 확인 |\n|---|---|---|\n| PROFILE · F1 비동의·합성, 미국·사적 이미지 | capacity 본인 자격, kind 사유, consent 공개 동의 여부 | ageAtCreation 촬영 당시 성인 여부 |\n| PROFILE · F2 사칭 | 없음 | displayName 표시명, profile 대상 번호, capacity |\n| PHOTO · I1 비동의·합성 | 없음 | subject 대상, relationship 관계, position 위치 |\n| PHOTO · I2 사칭 | 없음 | profile 대상 번호, userName 계정명, capacity |\n| VIDEO · Y1 비동의·합성 | capacity, description 피해 설명 | position 위치, medium 영상 속 이미지·음성, 합성인 경우 change 변경 설명, timeRange 분·초 |\n\n같은 사건·사람·목적·사실·사유에서만 같은 의미의 답을 공유합니다. 가상 시험의 지역은 US와 KR입니다. 성인 본인 외에는 안내로 멈춥니다. 검색결과 제외·신분증·서명은 사용자가 직접 진행합니다. 이 표는 시연용 양식입니다.",
+  "additional": "### 에이전트가 초안을 준비할 때\n\n| 피해 유형 | 확인할 사실 | 보류할 예 |\n|---|---|---|\n| 비동의 성적 이미지 | 당사자가 지목한 자료와 공개를 허락하지 않은 범위, 현재 게시물의 관계 | 일반 셀카만 비슷하거나 허락한 계정인지 모름 |\n| 합성물 | 본인이 설명한 변경 부분과 대상의 연결 또는 이미 지목한 합성본의 재게시 근거 | 단순 편집 표시만 있거나 변경 설명이 ‘모름’ |\n| 사칭 | 해당 인물임을 자처하는 공개 표현과 본인·대리 운영 권한에 대한 부인 | 동명이인, 팬 소개, 계정 탈취 의심 |\n\n제보와 공개 조회 결과, 사진 대조 단서를 구분합니다. 계정명은 선택 단서입니다. 현재 로그인 계정과의 관계는 플랫폼이 허용된 범위에서만 비교합니다. 본인이 지목했거나 실제 근거로 연결한 대상에만 진술을 적용합니다. 피해 자료가 없으면 주소·본문부터 조사합니다.\n\n여러 사유가 있으면 모두 보존합니다. 같은 글은 한 번에 한 사유만 준비합니다. 우선할 근거가 없고 선택에 따라 전송값이 바뀐다면 승인 화면에서 차이를 설명합니다. 지원하지 않는 양식은 안내로 남깁니다. 조사할 수 없는 건도 결과 보고서에 포함합니다.",
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -3255,17 +3630,20 @@ flowchart TB
 **담당**　이성빈　　**실행 위치**　사용자 브라우저<br>
 **구현 경로**　`platform/draft`　　**제안 브랜치**　`work/p07-draft`
 
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
+
 > **상황 예시　장면의 시작 시각에 ‘00:75’를 입력하면 어떻게 되나요?**
 >
 > 신고하려는 장면이 영상 시작 후 1분 15초에 나옵니다. 사용자가 초 단위로 세어 ‘00:75’라고 적었고 다른 필수 답은 모두 채웠습니다.
 >
 > 초는 59까지만 적을 수 있어 이대로는 요청 번호가 나오지 않습니다. 시각을 ‘01:15’로 바로잡으면 초안에 요청 번호가 붙습니다. 아직 사이트에 보내기 전입니다.
 
-선택한 게시물과 양식에 맞춰 초안을 작성합니다. 필수 답을 모두 확인한 뒤에만 새 요청 번호를 발급합니다.
+근거가 확인된 게시물과 양식에 맞춰 초안을 작성합니다. 필수 답을 모두 확인한 뒤에만 새 요청 번호를 발급합니다.
 
 - **작성 전 확인**　현재 대상과 버전을 대조합니다. 양식과 서비스가 다르면 즉시 중단합니다.
 - **양식별 입력**　`I1`의 시연값은 `SELF`·`SELF`·`PHOTO`입니다. `Y1`의 `timeRange`에는 시작 시각을 00:12처럼 적습니다. 분은 두 자리 이상, 초는 00~59입니다.
 - **직접 제출**　신분증과 서명은 사용자가 직접 제출하도록 안내합니다. 질문과 답, 미리보기, 자격 확인값은 현재 탭에만 둡니다.
+- **연결할 때**　누락된 항목과 대상, 형식 오류를 구분합니다. 모름은 변경 설명으로 인정하지 않습니다.
 
 ~~~mermaid
 flowchart TB
@@ -3277,28 +3655,30 @@ flowchart TB
   D -->|00:12| Z["요청 QV1 발급<br/>네 필드만 승인 화면으로"]
 ~~~
 
-[D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) · [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) · [P06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p06) → **P07** → [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) · [D12](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d12) · [D13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d13)
+[D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) · [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) · [P06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p06) · [P05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p05) → **P07** → [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) · [D12](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d12) · [D13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d13)
 
 **산출물**　신고 본문 네 필드<br>
 **범위 밖**　실제 전송과 서버 저장
 
 **구현할 때 확인할 점**
 
-- 영상 51의 위치 `VIDEO`, 매체 `IMAGE`와 시간대 00:12를 확인합니다.
-- `issued`는 검사를 통과했을 때만 사용하는 테스트 발급기 값입니다.
-- `postId`는 글 번호, `formId`는 양식, `category`는 사유, `requestId`는 접수 시도 번호입니다.
-- 신고 내용과 구간은 탭에 남습니다.
+- 형식이나 시각이 잘못되면 해당 대상과 항목을 반환합니다.
+- 시각은 실제 길이보다 작아야 합니다.
+- 실서비스에서 길이가 확인되지 않으면 확인 전 보류합니다.
+- 기존 단독 형식 시험에서는 길이 검사를 별도로 실행합니다.
+- 승인 본문에는 네 필드만 둡니다.
 
 **앞뒤 작업과 주고받는 값**
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
-| 받음 · [D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) 사용자가 선택한 대상 확정 | service, postId, type, version | 최신 글 버전과 양식 서비스 일치 확인 |
-| 받음 · [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) 공통 질문과 대상별 답 분배 | targets | 서비스와 번호가 같은 한 건의 answers만 선택 |
-| 받음 · [P06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p06) 신고 양식과 필수 항목 선택 | formId, common, local | common 다음 local 순으로 fields 생성 |
-| 전달 · [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) 공통 질문과 대상별 답 분배 | missing | 누락한 이름만 해당 대상에 다시 질문 |
+| 받음 · [D10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d10) 신고 초안을 준비할 대상 판정 | service, postId, type, version | 최신 글 버전과 양식 서비스 일치 확인 |
+| 받음 · [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) 확인된 답 재사용과 누락 구분 | targets | 서비스와 번호가 같은 한 건의 answers만 선택 |
+| 받음 · [P06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p06) 지원 양식과 필수 항목 결정 | formId, common, local | common 다음 local 순으로 fields 생성 |
+| 받음 · [P05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p05) 채널과 영상별 공개 근거 조회 | posts | 같은 영상 번호와 버전의 길이로 시각 범위 확인 |
+| 전달 · [D11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d11) 확인된 답 재사용과 누락 구분 | missing, target | 기존 답과 근거부터 확인한 뒤 본인만 아는 항목 질문 |
 | 전달 · [D12](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d12) 실제 본문과 목적지 건별 승인 | postId, formId, category, requestId | 네 필드만 body에 넣고 승인 문맥을 별도 보관 |
-| 전달 · [D13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d13) 접수증과 사건 카드 갱신 | missing | 미완성 대상의 위치만 waiting에 표시 |
+| 전달 · [D13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d13) 조사 결과와 미해결 사항 보고 | missing, target | 대상별 보류 이유를 보고서에 반영 |
 
 **자료와 권한**　브라우저에서만 질문·답·동의와 등록 상태를 확인합니다. 초안 생성과 알림 수신만으로 서버에 쓰지 않습니다. 사용자 승인 뒤 런타임이 허용 필드만 전송합니다.
 
@@ -3314,6 +3694,7 @@ flowchart TB
 | `postId` | 공개 게시물 번호 |
 | `fields` | 명명된 허용 필드 또는 양식의 필수 칸 |
 | `issued` | 테스트 발급기가 미리 준비한 번호 |
+| `duration` | 영상 길이(초) |
 
 **기본 예시의 자료형**
 
@@ -3407,7 +3788,8 @@ flowchart TB
   "missing": [
     "timeRange"
   ],
-  "write": false
+  "write": false,
+  "target": "VIDEO/51"
 }
 ~~~
 **3 · 시간 범위 오류**　첫 입력에서 아래 최상위 값만 교체합니다.
@@ -3429,7 +3811,11 @@ flowchart TB
 ~~~json
 {
   "state": "INVALID",
-  "write": false
+  "write": false,
+  "target": "VIDEO/51",
+  "missing": [
+    "timeRange"
+  ]
 }
 ~~~
 **4 · 다른 양식 주입**　첫 입력에서 아래 최상위 값만 교체합니다.
@@ -3554,7 +3940,8 @@ flowchart TB
   "missing": [
     "ageAtCreation"
   ],
-  "write": false
+  "write": false,
+  "target": "PROFILE/17"
 }
 ~~~
 **9 · F2 정상**　첫 입력에서 아래 최상위 값만 교체합니다.
@@ -3644,7 +4031,8 @@ flowchart TB
   "missing": [
     "capacity"
   ],
-  "write": false
+  "write": false,
+  "target": "PROFILE/17"
 }
 ~~~
 **12 · I1 정상**　첫 입력에서 아래 최상위 값만 교체합니다.
@@ -3731,7 +4119,8 @@ flowchart TB
   "missing": [
     "position"
   ],
-  "write": false
+  "write": false,
+  "target": "PHOTO/17"
 }
 ~~~
 **15 · I2 정상**　첫 입력에서 아래 최상위 값만 교체합니다.
@@ -3821,7 +4210,8 @@ flowchart TB
   "missing": [
     "capacity"
   ],
-  "write": false
+  "write": false,
+  "target": "PHOTO/17"
 }
 ~~~
 **18 · Y1 정상**　첫 입력에서 아래 최상위 값만 교체합니다.
@@ -3877,7 +4267,8 @@ flowchart TB
   "missing": [
     "timeRange"
   ],
-  "write": false
+  "write": false,
+  "target": "VIDEO/51"
 }
 ~~~
 **21 · 신청인과 다른 사진 대상**　첫 입력에서 아래 최상위 값만 교체합니다.
@@ -3926,6 +4317,73 @@ flowchart TB
 ~~~json
 {
   "state": "INVALID",
+  "write": false,
+  "target": "VIDEO/51",
+  "missing": [
+    "timeRange"
+  ]
+}
+~~~
+**23 · 영상 길이를 벗어난 시각**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "answers": {
+    "position": "VIDEO",
+    "medium": "IMAGE",
+    "timeRange": "80:10",
+    "capacity": "SELF",
+    "description": "공개에 동의하지 않은 동일 장면"
+  },
+  "duration": 60
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "state": "INVALID",
+  "missing": [
+    "timeRange"
+  ],
+  "target": "VIDEO/51",
+  "write": false
+}
+~~~
+**24 · 근거 없는 변경 설명 차단**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "type": "SYNTHETIC",
+  "answers": {
+    "position": "VIDEO",
+    "medium": "IMAGE",
+    "timeRange": "00:12",
+    "capacity": "SELF",
+    "description": "공개에 동의하지 않은 동일 장면",
+    "change": "모름"
+  },
+  "fields": [
+    "capacity",
+    "description",
+    "position",
+    "medium",
+    "change",
+    "timeRange"
+  ]
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "state": "INVALID",
+  "missing": [
+    "change"
+  ],
+  "target": "VIDEO/51",
   "write": false
 }
 ~~~
@@ -3965,7 +4423,7 @@ flowchart TB
   "location": "사용자 브라우저",
   "folder": "platform/draft",
   "branch": "work/p07-draft",
-  "process": "현재 대상·버전·양식을 확인하고 필수 답을 검사합니다. 신분증·서명은 직접 제출로 안내합니다. 성공한 경우에만 발급기에서 새 요청 번호를 받습니다. 양식과 서비스가 다르면 즉시 중단합니다. 질문과 답, 미리보기와 자격 확인값은 이 탭에 남습니다. I1의 시연값은 SELF·SELF·PHOTO입니다. Y1의 timeRange는 분을 두 자리 이상으로 적은 분·초 시작점입니다. 초는 00~59입니다.",
+  "process": "현재 대상·버전·양식을 확인하고 필수 답을 검사합니다. 신분증·서명은 직접 제출로 안내합니다. 성공한 경우에만 발급기에서 새 요청 번호를 받습니다. 양식과 서비스가 다르면 즉시 중단합니다. 질문과 답, 미리보기와 자격 확인값은 이 탭에 남습니다. I1의 시연값은 SELF·SELF·PHOTO입니다. Y1의 timeRange는 분을 두 자리 이상으로 적은 분·초 시작점입니다. 초는 00~59입니다. 누락된 항목과 대상, 형식 오류를 구분합니다. 모름은 변경 설명으로 인정하지 않습니다.",
   "exclude": "실제 전송과 서버 저장",
   "acceptance": "시간대 미입력과 00:65를 구별합니다. 성공 본문에는 글·양식·사유·요청 번호만 남습니다.",
   "decision": "필수 항목이 유효한가요?",
@@ -3977,9 +4435,10 @@ flowchart TB
     "type": "이번에 고른 피해 사유",
     "postId": "공개 게시물 번호",
     "fields": "명명된 허용 필드 또는 양식의 필수 칸",
-    "issued": "테스트 발급기가 미리 준비한 번호"
+    "issued": "테스트 발급기가 미리 준비한 번호",
+    "duration": "영상 길이(초)"
   },
-  "example": "영상 51의 위치 VIDEO, 매체 IMAGE와 시간대 00:12를 확인합니다. issued는 검사를 통과했을 때만 사용하는 테스트 발급기 값입니다. postId는 글 번호, formId는 양식, category는 사유, requestId는 접수 시도 번호입니다. 신고 내용과 구간은 탭에 남습니다.",
+  "example": "형식이나 시각이 잘못되면 해당 대상과 항목을 반환합니다. 시각은 실제 길이보다 작아야 합니다. 실서비스에서 길이가 확인되지 않으면 확인 전 보류합니다. 기존 단독 형식 시험에서는 길이 검사를 별도로 실행합니다. 승인 본문에는 네 필드만 둡니다.",
   "privacy": "브라우저에서만 질문·답·동의와 등록 상태를 확인합니다. 초안 생성과 알림 수신만으로 서버에 쓰지 않습니다. 사용자 승인 뒤 런타임이 허용 필드만 전송합니다.",
   "incoming": [
     {
@@ -4010,6 +4469,14 @@ flowchart TB
         "local"
       ],
       "transfer": "common 다음 local 순으로 fields 생성"
+    },
+    {
+      "sender": "P05",
+      "receiver": "P07",
+      "fields": [
+        "posts"
+      ],
+      "transfer": "같은 영상 번호와 버전의 길이로 시각 범위 확인"
     }
   ],
   "outgoing": [
@@ -4017,9 +4484,10 @@ flowchart TB
       "sender": "P07",
       "receiver": "D11",
       "fields": [
-        "missing"
+        "missing",
+        "target"
       ],
-      "transfer": "누락한 이름만 해당 대상에 다시 질문"
+      "transfer": "기존 답과 근거부터 확인한 뒤 본인만 아는 항목 질문"
     },
     {
       "sender": "P07",
@@ -4036,17 +4504,19 @@ flowchart TB
       "sender": "P07",
       "receiver": "D13",
       "fields": [
-        "missing"
+        "missing",
+        "target"
       ],
-      "transfer": "미완성 대상의 위치만 waiting에 표시"
+      "transfer": "대상별 보류 이유를 보고서에 반영"
     }
   ],
   "neighbors": {
-    "D10": "사용자가 선택한 대상 확정",
-    "D11": "공통 질문과 대상별 답 분배",
-    "P06": "신고 양식과 필수 항목 선택",
+    "D10": "신고 초안을 준비할 대상 판정",
+    "D11": "확인된 답 재사용과 누락 구분",
+    "P06": "지원 양식과 필수 항목 결정",
+    "P05": "채널과 영상별 공개 근거 조회",
     "D12": "실제 본문과 목적지 건별 승인",
-    "D13": "접수증과 사건 카드 갱신"
+    "D13": "조사 결과와 미해결 사항 보고"
   },
   "retest": [
     "P07",
@@ -4143,7 +4613,8 @@ flowchart TB
         "missing": [
           "timeRange"
         ],
-        "write": false
+        "write": false,
+        "target": "VIDEO/51"
       }
     },
     {
@@ -4173,7 +4644,11 @@ flowchart TB
       },
       "expected": {
         "state": "INVALID",
-        "write": false
+        "write": false,
+        "target": "VIDEO/51",
+        "missing": [
+          "timeRange"
+        ]
       }
     },
     {
@@ -4321,7 +4796,8 @@ flowchart TB
         "missing": [
           "ageAtCreation"
         ],
-        "write": false
+        "write": false,
+        "target": "PROFILE/17"
       }
     },
     {
@@ -4403,7 +4879,8 @@ flowchart TB
         "missing": [
           "capacity"
         ],
-        "write": false
+        "write": false,
+        "target": "PROFILE/17"
       }
     },
     {
@@ -4485,7 +4962,8 @@ flowchart TB
         "missing": [
           "position"
         ],
-        "write": false
+        "write": false,
+        "target": "PHOTO/17"
       }
     },
     {
@@ -4567,7 +5045,8 @@ flowchart TB
         "missing": [
           "capacity"
         ],
-        "write": false
+        "write": false,
+        "target": "PHOTO/17"
       }
     },
     {
@@ -4661,7 +5140,8 @@ flowchart TB
         "missing": [
           "timeRange"
         ],
-        "write": false
+        "write": false,
+        "target": "VIDEO/51"
       }
     },
     {
@@ -4717,13 +5197,93 @@ flowchart TB
       },
       "expected": {
         "state": "INVALID",
+        "write": false,
+        "target": "VIDEO/51",
+        "missing": [
+          "timeRange"
+        ]
+      }
+    },
+    {
+      "scenario": "영상 길이를 벗어난 시각",
+      "input": {
+        "service": "VIDEO",
+        "verified": true,
+        "directOnly": false,
+        "type": "NCII",
+        "formId": "Y1",
+        "postId": "51",
+        "answers": {
+          "position": "VIDEO",
+          "medium": "IMAGE",
+          "timeRange": "80:10",
+          "capacity": "SELF",
+          "description": "공개에 동의하지 않은 동일 장면"
+        },
+        "fields": [
+          "capacity",
+          "description",
+          "position",
+          "medium",
+          "timeRange"
+        ],
+        "issued": "QV1",
+        "duration": 60
+      },
+      "expected": {
+        "state": "INVALID",
+        "missing": [
+          "timeRange"
+        ],
+        "target": "VIDEO/51",
+        "write": false
+      }
+    },
+    {
+      "scenario": "근거 없는 변경 설명 차단",
+      "input": {
+        "service": "VIDEO",
+        "verified": true,
+        "directOnly": false,
+        "type": "SYNTHETIC",
+        "formId": "Y1",
+        "postId": "51",
+        "answers": {
+          "position": "VIDEO",
+          "medium": "IMAGE",
+          "timeRange": "00:12",
+          "capacity": "SELF",
+          "description": "공개에 동의하지 않은 동일 장면",
+          "change": "모름"
+        },
+        "fields": [
+          "capacity",
+          "description",
+          "position",
+          "medium",
+          "change",
+          "timeRange"
+        ],
+        "issued": "QV1"
+      },
+      "expected": {
+        "state": "INVALID",
+        "missing": [
+          "change"
+        ],
+        "target": "VIDEO/51",
         "write": false
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n### 양식별 필수 답\n\n| 서비스와 사유 | 같은 사실이면 공유 | 대상별로 확인 |\n|---|---|---|\n| PROFILE · F1 비동의·합성, 미국·사적 이미지 | capacity 본인 자격, kind 사유, consent 공개 동의 여부 | ageAtCreation 촬영 당시 성인 여부 |\n| PROFILE · F2 사칭 | 없음 | displayName 표시명, profile 대상 번호, capacity |\n| PHOTO · I1 비동의·합성 | 없음 | subject 대상, relationship 관계, position 위치 |\n| PHOTO · I2 사칭 | 없음 | profile 대상 번호, userName 계정명, capacity |\n| VIDEO · Y1 비동의·합성 | capacity, description 피해 설명 | position 위치, medium 영상 속 이미지·음성, 합성인 경우 change 변경 설명, timeRange 분·초 |\n\n같은 사건·사람·목적·사실·사유에서만 같은 의미의 답을 공유합니다. 가상 시험의 지역은 US와 KR입니다. 성인 본인 외에는 안내로 멈춥니다. 검색결과 제외·신분증·서명은 사용자가 직접 진행합니다. 이 표는 시연용 양식입니다.",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n### 양식별 필수 답\n\n| 서비스와 사유 | 같은 사실이면 공유 | 대상별로 확인 |\n|---|---|---|\n| PROFILE · F1 비동의·합성, 미국·사적 이미지 | capacity 본인 자격, kind 사유, consent 공개 동의 여부 | ageAtCreation 촬영 당시 성인 여부 |\n| PROFILE · F2 사칭 | 없음 | displayName 표시명, profile 대상 번호, capacity |\n| PHOTO · I1 비동의·합성 | 없음 | subject 대상, relationship 관계, position 위치 |\n| PHOTO · I2 사칭 | 없음 | profile 대상 번호, userName 계정명, capacity |\n| VIDEO · Y1 비동의·합성 | capacity, description 피해 설명 | position 위치, medium 영상 속 이미지·음성, 합성인 경우 change 변경 설명, timeRange 분·초 |\n\n같은 사건·사람·목적·사실·사유에서만 같은 의미의 답을 공유합니다. 가상 시험의 지역은 US와 KR입니다. 성인 본인 외에는 안내로 멈춥니다. 검색결과 제외·신분증·서명은 사용자가 직접 진행합니다. 이 표는 시연용 양식입니다.",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -4739,6 +5299,8 @@ flowchart TB
 
 **담당**　이성빈　　**실행 위치**　각 사이트 내부<br>
 **구현 경로**　`platform/inbox`　　**제안 브랜치**　`work/p08-inbox`
+
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
 > **상황 예시　서버에 같은 신고가 두 번 도착하면 접수증도 두 장 나오나요?**
 >
@@ -4783,10 +5345,10 @@ flowchart TB
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
 | 받음 · [R09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r09) 쓰기 직전 승인 소진과 전송 | args | report 인자를 그대로 body로 사용 |
-| 받음 · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) 가상 게시물과 미리보기 자료 | rows | 서버가 서비스와 번호로 글의 존재를 직접 확인 |
-| 받음 · [P09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p09) 운영 상태 전이 | site, requestId, code, revision | 서버의 요청 색인에서 대상 확인 후 종결 시 같은 미결 키만 해제 |
+| 받음 · [P01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p01) 가상 게시물과 작성 계정 연결 | rows | 서버가 서비스와 번호로 글의 존재를 직접 확인 |
+| 받음 · [P09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p09) 원신고의 상태와 보완 요청 관리 | site, requestId, code, revision | 서버의 요청 색인에서 대상 확인 후 종결 시 같은 미결 키만 해제 |
 | 전달 · [R10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r10) 쓰기 응답 유실과 재발송 차단 | reply, code, stored | 정상은 reply, 수신한 거절은 code와 stored를 묶어 response로 전달. 연결 단절만 null |
-| 전달 · [P09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p09) 운영 상태 전이 | reply | 최초 접수 상태를 record로 사용 |
+| 전달 · [P09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p09) 원신고의 상태와 보완 요청 관리 | reply | 서버에 보관한 원신고 본문을 원번호로 찾아 함께 검증 |
 | 전달 · [P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) 요청 소유자 상태 조회 | reply | 운영 변경이 없다면 최초 기록으로 조회 |
 
 **자료와 권한**　사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.
@@ -5244,7 +5806,7 @@ flowchart TB
       "fields": [
         "reply"
       ],
-      "transfer": "최초 접수 상태를 record로 사용"
+      "transfer": "서버에 보관한 원신고 본문을 원번호로 찾아 함께 검증"
     },
     {
       "sender": "P08",
@@ -5257,8 +5819,8 @@ flowchart TB
   ],
   "neighbors": {
     "R09": "쓰기 직전 승인 소진과 전송",
-    "P01": "가상 게시물과 미리보기 자료",
-    "P09": "운영 상태 전이",
+    "P01": "가상 게시물과 작성 계정 연결",
+    "P09": "원신고의 상태와 보완 요청 관리",
     "R10": "쓰기 응답 유실과 재발송 차단",
     "P10": "요청 소유자 상태 조회"
   },
@@ -5758,9 +6320,14 @@ flowchart TB
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -5772,54 +6339,50 @@ flowchart TB
 <a name="p09"></a>
 
 <details>
-<summary><strong>P09</strong>　운영 상태 전이</summary>
+<summary><strong>P09</strong>　원신고의 상태와 보완 요청 관리</summary>
 
 **담당**　이성빈　　**실행 위치**　각 사이트 내부<br>
 **구현 경로**　`platform/moderation`　　**제안 브랜치**　`work/p09-moderation`
 
-> **상황 예시　피해 설명을 보완하면 처음부터 다시 신고해야 하나요?**
->
-> 가상 사이트의 담당자가 51번 신고를 검토하다가 피해 설명을 더 요청했습니다. 접수함에는 어느 영상의 어떤 항목을 보완해야 하는지 표시됩니다.
->
-> 사용자가 해당 사이트에서 설명을 보충하면 기존 신고가 다시 ‘처리 중’으로 바뀝니다. 보완을 기다리는 동안에도 같은 글을 중복 접수할 수 없습니다.
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
-운영 권한과 원래 요청을 확인한 뒤 신고 상태를 변경합니다.
+> **상황 예시　52번 영상에 대한 요청을 51번에 붙이면 어떻게 되나요?**
+>
+> 접수함에 51번 영상의 접수증이 있는데 다른 영상 번호로 보완 요청이 들어왔습니다.
+>
+> 서버에 저장된 원신고와 대조해 거절합니다. 해당 건의 양식에 없는 항목도 요구하지 않습니다.
 
-- **보완 요청**　서버에 저장한 서비스와 글 번호, 보완할 양식 항목의 이름만 반환합니다. 본인이 직접 보완하면 `PENDING`으로 돌아갑니다.
-- **처리 중**　`PENDING`과 `NEED_INFO` 상태에서는 같은 대상의 추가 접수를 막습니다.
-- **처리 종료**　`RESOLVED`, `DECLINED`, `NO_ACTION`일 때 해당 요청의 잠금만 해제합니다. 중복 방지를 위해 원래 번호는 남깁니다.
+서버에서 운영 권한과 원래 요청의 서비스·글·양식·사유를 읽습니다. 필요한 항목 이름만 응답합니다.
+
+- **처리 방법**　가상 보완 상태를 발생시킬 때 서버가 시각이나 진술을 직접 읽었다고 표시하지 않습니다. 보완 준비와 플랫폼의 처리 완료는 다릅니다.
+- **확인할 점**　처리 중과 보완 대기는 미결을 유지합니다. 종결 시 해당 요청의 잠금만 풀고 이력은 보존합니다.
 
 ~~~mermaid
 flowchart TB
-  A["service · postId · missing"] --> B{"허용된 상태 전이인가요?"}
+  A["service · postId · missing"] --> B{"원래 신고와 맞는 상태 변경인가요?"}
   I["record · transition · authorized"] --> B
-  B -->|예| C["새 순번"]
-  B -->|아니요| E["변경 거부"]
+  B -->|예| C["상태와 순번 갱신"]
+  B -->|아니요| E["기존 상태 보존"]
 ~~~
 
 [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08) → **P09** → [P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) · [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08)
 
-**산출물**　새 순번<br>
+**산출물**　상태와 순번 갱신<br>
 **범위 밖**　조회와 접수증 재발급
 
-**구현할 때 확인할 점**
-
-- `PENDING`에서 보완 요청 `NEED_INFO` 또는 처리 결과 `RESOLVED`·`DECLINED`·`NO_ACTION`으로 이동합니다.
-- 본인이 사이트에서 보완하면 `PENDING`으로 돌아갑니다.
-- 종료 상태를 다시 열지 않습니다.
-- 변경할 때만 `revision`을 1씩 올립니다.
+`original`은 서버가 같은 계정의 원번호로 읽은 최초 요청 본문입니다. 접수증에는 붙이지 않습니다. 항목을 다시 확인할 수 없으면 잘못된 보완으로 거절합니다.
 
 **앞뒤 작업과 주고받는 값**
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
-| 받음 · [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08) 모의 신고 접수와 중복 방지 | reply | 최초 접수 상태를 record로 사용 |
+| 받음 · [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08) 모의 신고 접수와 중복 방지 | reply | 서버에 보관한 원신고 본문을 원번호로 찾아 함께 검증 |
 | 전달 · [P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) 요청 소유자 상태 조회 | site, requestId, code, revision, receiptId, service, postId, missing | 보완 중인 글의 위치와 필요한 항목 이름도 함께 저장 |
 | 전달 · [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08) 모의 신고 접수와 중복 방지 | site, requestId, code, revision | 서버의 요청 색인에서 대상 확인 후 종결 시 같은 미결 키만 해제 |
 
 **자료와 권한**　사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.
 
-**완료 조건**　유효한 변경만 순번을 한 번 올립니다. 종료된 기록은 열지 않습니다.
+**완료 조건**　처리 중과 보완 대기는 미결을 유지합니다. 종결 시 해당 요청의 잠금만 풀고 이력은 보존합니다.
 
 **독립 시험**　가상 자료로 매번 초기화합니다. 다른 담당자의 구현은 필요하지 않습니다.
 
@@ -5830,6 +6393,7 @@ flowchart TB
 | `missing` | 보완할 양식 항목의 이름 목록 |
 | `record` | 서버가 보관한 최신 상태 |
 | `transition` | 운영자가 요청한 다음 상태 |
+| `original` | 서버가 저장한 원신고 본문 |
 
 **기본 예시의 자료형**
 
@@ -5850,7 +6414,13 @@ flowchart TB
       "revision": "integer"
     },
     "transition": "string",
-    "authorized": "boolean"
+    "authorized": "boolean",
+    "original": {
+      "requestId": "string",
+      "postId": "string",
+      "formId": "string",
+      "category": "string"
+    }
   },
   "output": {
     "site": "string",
@@ -5884,7 +6454,13 @@ flowchart TB
     "revision": 1
   },
   "transition": "NEED_INFO",
-  "authorized": true
+  "authorized": true,
+  "original": {
+    "requestId": "QV1",
+    "postId": "51",
+    "formId": "Y1",
+    "category": "NCII"
+  }
 }
 ~~~
 
@@ -6000,6 +6576,55 @@ flowchart TB
   "revision": 2
 }
 ~~~
+**7 · 대상 또는 양식 불일치**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "postId": "52"
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "code": "INVALID"
+}
+~~~
+**8 · 대상 또는 양식 불일치**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "missing": [
+    "displayName"
+  ]
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "code": "INVALID"
+}
+~~~
+**9 · 대상 또는 양식 불일치**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "missing": [
+    "change"
+  ]
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "code": "INVALID"
+}
+~~~
 
 **변경 후 재시험**　[P09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p09) · [P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) · [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08)
 
@@ -6012,25 +6637,26 @@ flowchart TB
 ~~~json
 {
   "id": "P09",
-  "title": "운영 상태 전이",
+  "title": "원신고의 상태와 보완 요청 관리",
   "owner": "이성빈",
   "location": "각 사이트 내부",
   "folder": "platform/moderation",
   "branch": "work/p09-moderation",
-  "process": "운영 권한과 원래 요청을 확인합니다. 보완이면 서버에 보관한 서비스와 글 번호, 필요한 양식 항목 이름만 돌려줍니다. 본인이 직접 보완하면 PENDING으로 복귀합니다. PENDING·NEED_INFO는 미결을 유지하고 RESOLVED·DECLINED·NO_ACTION에서 해당 요청의 미결 잠금만 해제합니다. 원번호 기록은 중복 방지를 위해 유지합니다.",
+  "process": "서버에서 운영 권한과 원래 요청의 서비스·글·양식·사유를 읽습니다. 필요한 항목 이름만 응답합니다. 가상 보완 상태를 발생시킬 때 서버가 시각이나 진술을 직접 읽었다고 표시하지 않습니다. 보완 준비와 플랫폼의 처리 완료는 다릅니다.",
   "exclude": "조회와 접수증 재발급",
-  "acceptance": "유효한 변경만 순번을 한 번 올립니다. 종료된 기록은 열지 않습니다.",
-  "decision": "허용된 상태 전이인가요?",
-  "success": "새 순번",
-  "otherwise": "변경 거부",
+  "acceptance": "처리 중과 보완 대기는 미결을 유지합니다. 종결 시 해당 요청의 잠금만 풀고 이력은 보존합니다.",
+  "decision": "원래 신고와 맞는 상태 변경인가요?",
+  "success": "상태와 순번 갱신",
+  "otherwise": "기존 상태 보존",
   "meanings": {
     "service": "플랫폼 안의 서비스",
     "postId": "공개 게시물 번호",
     "missing": "보완할 양식 항목의 이름 목록",
     "record": "서버가 보관한 최신 상태",
-    "transition": "운영자가 요청한 다음 상태"
+    "transition": "운영자가 요청한 다음 상태",
+    "original": "서버가 저장한 원신고 본문"
   },
-  "example": "PENDING에서 보완 요청 NEED_INFO 또는 처리 결과 RESOLVED·DECLINED·NO_ACTION으로 이동합니다. 본인이 사이트에서 보완하면 PENDING으로 돌아갑니다. 종료 상태를 다시 열지 않습니다. 변경할 때만 revision을 1씩 올립니다.",
+  "example": "original은 서버가 같은 계정의 원번호로 읽은 최초 요청 본문입니다. 접수증에는 붙이지 않습니다. 항목을 다시 확인할 수 없으면 잘못된 보완으로 거절합니다.",
   "privacy": "사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.",
   "incoming": [
     {
@@ -6039,7 +6665,7 @@ flowchart TB
       "fields": [
         "reply"
       ],
-      "transfer": "최초 접수 상태를 record로 사용"
+      "transfer": "서버에 보관한 원신고 본문을 원번호로 찾아 함께 검증"
     }
   ],
   "outgoing": [
@@ -6094,7 +6720,13 @@ flowchart TB
         "revision": "integer"
       },
       "transition": "string",
-      "authorized": "boolean"
+      "authorized": "boolean",
+      "original": {
+        "requestId": "string",
+        "postId": "string",
+        "formId": "string",
+        "category": "string"
+      }
     },
     "output": {
       "site": "string",
@@ -6126,7 +6758,13 @@ flowchart TB
           "revision": 1
         },
         "transition": "NEED_INFO",
-        "authorized": true
+        "authorized": true,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
       },
       "expected": {
         "site": "VIDEO",
@@ -6157,7 +6795,13 @@ flowchart TB
           "revision": 1
         },
         "transition": "NEED_INFO",
-        "authorized": false
+        "authorized": false,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
       },
       "expected": {
         "code": "INVALID"
@@ -6179,7 +6823,13 @@ flowchart TB
           "revision": 1
         },
         "transition": "NEED_INFO",
-        "authorized": true
+        "authorized": true,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
       },
       "expected": {
         "code": "INVALID"
@@ -6201,7 +6851,13 @@ flowchart TB
           "revision": 2
         },
         "transition": "PENDING",
-        "authorized": true
+        "authorized": true,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
       },
       "expected": {
         "site": "VIDEO",
@@ -6225,7 +6881,13 @@ flowchart TB
           "revision": 1
         },
         "transition": "NEED_INFO",
-        "authorized": true
+        "authorized": true,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
       },
       "expected": {
         "code": "INVALID"
@@ -6247,7 +6909,13 @@ flowchart TB
           "revision": 1
         },
         "transition": "DECLINED",
-        "authorized": true
+        "authorized": true,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
       },
       "expected": {
         "site": "VIDEO",
@@ -6256,11 +6924,100 @@ flowchart TB
         "code": "DECLINED",
         "revision": 2
       }
+    },
+    {
+      "scenario": "대상 또는 양식 불일치",
+      "input": {
+        "service": "VIDEO",
+        "postId": "52",
+        "missing": [
+          "description"
+        ],
+        "record": {
+          "site": "VIDEO",
+          "requestId": "QV1",
+          "receiptId": "RV1",
+          "code": "PENDING",
+          "revision": 1
+        },
+        "transition": "NEED_INFO",
+        "authorized": true,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
+      },
+      "expected": {
+        "code": "INVALID"
+      }
+    },
+    {
+      "scenario": "대상 또는 양식 불일치",
+      "input": {
+        "service": "VIDEO",
+        "postId": "51",
+        "missing": [
+          "displayName"
+        ],
+        "record": {
+          "site": "VIDEO",
+          "requestId": "QV1",
+          "receiptId": "RV1",
+          "code": "PENDING",
+          "revision": 1
+        },
+        "transition": "NEED_INFO",
+        "authorized": true,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
+      },
+      "expected": {
+        "code": "INVALID"
+      }
+    },
+    {
+      "scenario": "대상 또는 양식 불일치",
+      "input": {
+        "service": "VIDEO",
+        "postId": "51",
+        "missing": [
+          "change"
+        ],
+        "record": {
+          "site": "VIDEO",
+          "requestId": "QV1",
+          "receiptId": "RV1",
+          "code": "PENDING",
+          "revision": 1
+        },
+        "transition": "NEED_INFO",
+        "authorized": true,
+        "original": {
+          "requestId": "QV1",
+          "postId": "51",
+          "formId": "Y1",
+          "category": "NCII"
+        }
+      },
+      "expected": {
+        "code": "INVALID"
+      }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -6276,6 +7033,8 @@ flowchart TB
 
 **담당**　이성빈　　**실행 위치**　각 사이트 내부<br>
 **구현 경로**　`platform/status`　　**제안 브랜치**　`work/p10-status`
+
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
 > **상황 예시　같은 컴퓨터에서 다른 계정으로 사건 파일을 열었다면?**
 >
@@ -6302,6 +7061,11 @@ flowchart TB
 **산출물**　최신 상태<br>
 **범위 밖**　상태 전이와 신규 접수
 
+**구현할 때 확인할 점**
+
+- 서버는 현재 계정으로 원래 요청을 조회합니다.
+- 보호 등록 접수증이 남아 있어도 해지됐다면 지금의 `enabled`는 `false`입니다.
+- 서버에서만 읽는 `currentRegistration`은 응답에서 제외합니다.
 
 **앞뒤 작업과 주고받는 값**
 
@@ -6309,13 +7073,13 @@ flowchart TB
 |---|---|---|
 | 받음 · [R08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r08) 세션 대조와 읽기 도구 호출 | args | 요청 번호만 전송하고 로그인 계정과 사이트는 서버에서 확인 |
 | 받음 · [P08](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p08) 모의 신고 접수와 중복 방지 | reply | 운영 변경이 없다면 최초 기록으로 조회 |
-| 받음 · [P09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p09) 운영 상태 전이 | site, requestId, code, revision, receiptId, service, postId, missing | 보완 중인 글의 위치와 필요한 항목 이름도 함께 저장 |
-| 받음 · [P15](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p15) 지문·보호 도구의 등록부 기록 | reply | 같은 계정의 등록부 응답을 record로 사용 |
-| 전달 · [D13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d13) 접수증과 사건 카드 갱신 | site, requestId, receiptId, code, revision, service, postId, missing | 성공은 response로, 미발견과 일시 장애는 code를 lookupCode로 사용 |
+| 받음 · [P09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p09) 원신고의 상태와 보완 요청 관리 | site, requestId, code, revision, receiptId, service, postId, missing | 보완 중인 글의 위치와 필요한 항목 이름도 함께 저장 |
+| 받음 · [P15](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p15) 지문·보호 도구의 등록부 기록 | reply, currentRegistration | 서버 안에서만 원접수증과 현재 등록 상태를 대조. 소유자 정보는 응답에서 제외 |
+| 전달 · [D13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d13) 조사 결과와 미해결 사항 보고 | site, requestId, receiptId, code, revision, service, postId, missing | 성공은 response로, 미발견과 일시 장애는 code를 lookupCode로 사용 |
 | 전달 · [P13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p13) 보호 알림 수신 | site, code, registration, enabled | 등록 상태를 확인한 뒤 같은 등록의 알림만 사용 |
 | 전달 · [P14](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p14) 보호 해지 초안 | site, requestId, code, registration, enabled | 등록 상태 또는 해지 회신을 confirmation으로 사용 |
 | 전달 · [F01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%8B%9C%ED%97%98%EA%B3%BC-%EA%B3%B5%EB%AA%A8%EC%A0%84-%EC%A0%9C%EC%B6%9C#f01) 서비스 통합 시험 | code, revision | 원래 번호와 저장 상태를 복원 결과와 대조 |
-| 전달 · [R11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r11) 유실·복원 후 상태 조회 위임 | code | 원번호 조회 이력의 history로만 사용. LOOKUP_FAILED 한 번만 재동의 가능 |
+| 전달 · [R11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r11) 세션 내 경과 확인과 장애 복구 | code | 처리 중에는 허용된 범위만 조회하고 장애 재시도와 분리 |
 | 전달 · [R09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r09) 쓰기 직전 승인 소진과 전송 | site, requestId, code, receiptId | 실제 접수증과 원번호 일치 시 해당 미결 시도만 정리. 미발견과 장애는 재발송 금지 |
 
 **자료와 권한**　사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.
@@ -6332,6 +7096,7 @@ flowchart TB
 | `account` | 현재 로그인 계정 |
 | `owner` | 서버 기록의 소유자 |
 | `requestId` | 전송을 시도하기 전에 발급한 요청 번호 |
+| `currentRegistration` | 같은 사이트 서버 안에서만 사용하는 현재 등록 상태 |
 
 **기본 예시의 자료형**
 
@@ -6544,6 +7309,72 @@ flowchart TB
   ]
 }
 ~~~
+**9 · 원등록 접수증을 다시 읽어도 해지 상태 유지**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "record": {
+    "site": "VIDEO",
+    "registration": "Z1",
+    "requestId": "QP1",
+    "receiptId": "RP1",
+    "code": "RESOLVED",
+    "revision": 1,
+    "enabled": true
+  },
+  "requestId": "QP1",
+  "currentRegistration": {
+    "site": "VIDEO",
+    "registration": "Z1",
+    "owner": "U1",
+    "enabled": false
+  }
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "site": "VIDEO",
+  "registration": "Z1",
+  "requestId": "QP1",
+  "receiptId": "RP1",
+  "code": "RESOLVED",
+  "revision": 1,
+  "enabled": false
+}
+~~~
+**10 · 다른 계정의 등록 상태 차단**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "record": {
+    "site": "VIDEO",
+    "registration": "Z1",
+    "requestId": "QP1",
+    "receiptId": "RP1",
+    "code": "RESOLVED",
+    "revision": 1,
+    "enabled": true
+  },
+  "requestId": "QP1",
+  "currentRegistration": {
+    "site": "VIDEO",
+    "registration": "Z1",
+    "owner": "OTHER",
+    "enabled": false
+  }
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "code": "NOT_FOUND"
+}
+~~~
 
 **변경 후 재시험**　[P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) · [D13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d13) · [P13](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p13) · [P14](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p14) · [F01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%8B%9C%ED%97%98%EA%B3%BC-%EA%B3%B5%EB%AA%A8%EC%A0%84-%EC%A0%9C%EC%B6%9C#f01) · [R11](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r11) · [R09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r09)
 
@@ -6573,9 +7404,10 @@ flowchart TB
     "record": "서버가 보관한 최신 상태",
     "account": "현재 로그인 계정",
     "owner": "서버 기록의 소유자",
-    "requestId": "전송을 시도하기 전에 발급한 요청 번호"
+    "requestId": "전송을 시도하기 전에 발급한 요청 번호",
+    "currentRegistration": "같은 사이트 서버 안에서만 사용하는 현재 등록 상태"
   },
-  "example": "",
+  "example": "서버는 현재 계정으로 원래 요청을 조회합니다. 보호 등록 접수증이 남아 있어도 해지됐다면 지금의 enabled는 false입니다. 서버에서만 읽는 currentRegistration은 응답에서 제외합니다.",
   "privacy": "사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.",
   "incoming": [
     {
@@ -6613,9 +7445,10 @@ flowchart TB
       "sender": "P15",
       "receiver": "P10",
       "fields": [
-        "reply"
+        "reply",
+        "currentRegistration"
       ],
-      "transfer": "같은 계정의 등록부 응답을 record로 사용"
+      "transfer": "서버 안에서만 원접수증과 현재 등록 상태를 대조. 소유자 정보는 응답에서 제외"
     }
   ],
   "outgoing": [
@@ -6672,7 +7505,7 @@ flowchart TB
       "fields": [
         "code"
       ],
-      "transfer": "원번호 조회 이력의 history로만 사용. LOOKUP_FAILED 한 번만 재동의 가능"
+      "transfer": "처리 중에는 허용된 범위만 조회하고 장애 재시도와 분리"
     },
     {
       "sender": "P10",
@@ -6689,13 +7522,13 @@ flowchart TB
   "neighbors": {
     "R08": "세션 대조와 읽기 도구 호출",
     "P08": "모의 신고 접수와 중복 방지",
-    "P09": "운영 상태 전이",
+    "P09": "원신고의 상태와 보완 요청 관리",
     "P15": "지문·보호 도구의 등록부 기록",
-    "D13": "접수증과 사건 카드 갱신",
+    "D13": "조사 결과와 미해결 사항 보고",
     "P13": "보호 알림 수신",
     "P14": "보호 해지 초안",
     "F01": "서비스 통합 시험",
-    "R11": "유실·복원 후 상태 조회 위임",
+    "R11": "세션 내 경과 확인과 장애 복구",
     "R09": "쓰기 직전 승인 소진과 전송"
   },
   "retest": [
@@ -6916,11 +7749,78 @@ flowchart TB
           "description"
         ]
       }
+    },
+    {
+      "scenario": "원등록 접수증을 다시 읽어도 해지 상태 유지",
+      "input": {
+        "site": "VIDEO",
+        "available": true,
+        "record": {
+          "site": "VIDEO",
+          "registration": "Z1",
+          "requestId": "QP1",
+          "receiptId": "RP1",
+          "code": "RESOLVED",
+          "revision": 1,
+          "enabled": true
+        },
+        "account": "U1",
+        "owner": "U1",
+        "requestId": "QP1",
+        "currentRegistration": {
+          "site": "VIDEO",
+          "registration": "Z1",
+          "owner": "U1",
+          "enabled": false
+        }
+      },
+      "expected": {
+        "site": "VIDEO",
+        "registration": "Z1",
+        "requestId": "QP1",
+        "receiptId": "RP1",
+        "code": "RESOLVED",
+        "revision": 1,
+        "enabled": false
+      }
+    },
+    {
+      "scenario": "다른 계정의 등록 상태 차단",
+      "input": {
+        "site": "VIDEO",
+        "available": true,
+        "record": {
+          "site": "VIDEO",
+          "registration": "Z1",
+          "requestId": "QP1",
+          "receiptId": "RP1",
+          "code": "RESOLVED",
+          "revision": 1,
+          "enabled": true
+        },
+        "account": "U1",
+        "owner": "U1",
+        "requestId": "QP1",
+        "currentRegistration": {
+          "site": "VIDEO",
+          "registration": "Z1",
+          "owner": "OTHER",
+          "enabled": false
+        }
+      },
+      "expected": {
+        "code": "NOT_FOUND"
+      }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -6941,6 +7841,8 @@ flowchart TB
 
 **담당**　이성빈　　**실행 위치**　사용자 브라우저<br>
 **구현 경로**　`platform/hash`　　**제안 브랜치**　`work/p11-hash`
+
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
 > **상황 예시　같은 사진이 다시 올라오는 게 걱정된다면?**
 >
@@ -6971,10 +7873,10 @@ flowchart TB
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
-| 받음 · [D02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d02) 피해 유형과 자격 판정 | type, types | 여러 사유 중 선택한 하나만 HASH 자격에 사용 |
+| 받음 · [D02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d02) 진술에서 조사 단서와 자격 확인 | type, types | 여러 사유 중 선택한 하나만 HASH 자격에 사용 |
 | 받음 · [D05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d05) 목적별 동의와 위임 발급 | purposes | HASH 동의만 사용 |
-| 받음 · [D06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d06) 조사 동작 한 개 계획 | site, action | submit_hash는 읽지 않고 승인 전 초안으로 전환 |
-| 받음 · [K01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k01) 사본 지문 준비와 해제 | ref, purpose | 기기에서 준비한 사본용 가상 참조만 사용 |
+| 받음 · [D06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d06) 조사할 단서와 다음 동작 결정 | site, action | submit_hash는 읽지 않고 승인 전 초안으로 전환 |
+| 받음 · [K01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k01) 사본 지문과 자료 용도 구분 | ref, purpose | 기기에서 준비한 사본용 가상 참조만 사용 |
 | 전달 · [D12](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d12) 실제 본문과 목적지 건별 승인 | kind, ref, requestId | 지문 초안을 body로 구성 |
 
 **자료와 권한**　브라우저에서만 질문·답·동의와 등록 상태를 확인합니다. 초안 생성과 알림 수신만으로 서버에 쓰지 않습니다. 사용자 승인 뒤 런타임이 허용 필드만 전송합니다.
@@ -7161,10 +8063,10 @@ flowchart TB
     }
   ],
   "neighbors": {
-    "D02": "피해 유형과 자격 판정",
+    "D02": "진술에서 조사 단서와 자격 확인",
     "D05": "목적별 동의와 위임 발급",
-    "D06": "조사 동작 한 개 계획",
-    "K01": "사본 지문 준비와 해제",
+    "D06": "조사할 단서와 다음 동작 결정",
+    "K01": "사본 지문과 자료 용도 구분",
     "D12": "실제 본문과 목적지 건별 승인"
   },
   "retest": [
@@ -7246,9 +8148,14 @@ flowchart TB
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -7264,6 +8171,8 @@ flowchart TB
 
 **담당**　이성빈　　**실행 위치**　사용자 브라우저<br>
 **구현 경로**　`platform/enroll`　　**제안 브랜치**　`work/p12-enroll`
+
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
 > **상황 예시　지금 올라온 합성 영상을 신고하면 앞으로도 보호받나요?**
 >
@@ -7294,9 +8203,9 @@ flowchart TB
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
-| 받음 · [D02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d02) 피해 유형과 자격 판정 | type, types | 선택한 사유가 보호 지원 범위에 속하는지 확인 |
+| 받음 · [D02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d02) 진술에서 조사 단서와 자격 확인 | type, types | 선택한 사유가 보호 지원 범위에 속하는지 확인 |
 | 받음 · [D05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d05) 목적별 동의와 위임 발급 | purposes | PROTECT 동의만 사용 |
-| 받음 · [K02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k02) 본인 사진 준비와 품질 확인 | ref, purpose | 향후 등록 목적일 때만 보호 초안으로 전달 |
+| 받음 · [K02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k02) 본인 동의와 얼굴 기준 사진 준비 | ref, purpose | 향후 등록 목적일 때만 보호 초안으로 전달 |
 | 전달 · [D12](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d12) 실제 본문과 목적지 건별 승인 | kind, ref, requestId | 보호 등록 초안을 body로 구성 |
 
 **자료와 권한**　브라우저에서만 질문·답·동의와 등록 상태를 확인합니다. 초안 생성과 알림 수신만으로 서버에 쓰지 않습니다. 사용자 승인 뒤 런타임이 허용 필드만 전송합니다.
@@ -7477,9 +8386,9 @@ flowchart TB
     }
   ],
   "neighbors": {
-    "D02": "피해 유형과 자격 판정",
+    "D02": "진술에서 조사 단서와 자격 확인",
     "D05": "목적별 동의와 위임 발급",
-    "K02": "본인 사진 준비와 품질 확인",
+    "K02": "본인 동의와 얼굴 기준 사진 준비",
     "D12": "실제 본문과 목적지 건별 승인"
   },
   "retest": [
@@ -7563,9 +8472,14 @@ flowchart TB
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -7582,6 +8496,8 @@ flowchart TB
 **담당**　이성빈　　**실행 위치**　사용자 브라우저<br>
 **구현 경로**　`platform/notice`　　**제안 브랜치**　`work/p13-notice`
 
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
+
 > **상황 예시　보호 알림이 오면 해당 영상이 바로 신고되나요?**
 >
 > 동영상 사이트에서 “51번 영상을 확인해 보세요”라는 알림이 왔습니다. 알림이 연결된 보호 등록은 여전히 유효하고 사용자는 알림 수신에 다시 동의했습니다.
@@ -7593,6 +8509,7 @@ flowchart TB
 - **알림을 받았을 때**　`P10`에서 확인한 활성 등록 번호와 알림의 번호가 같고 새 수신 동의가 있어야 합니다. 해당 사이트의 공개 위치만 가져오고 다른 사이트의 위치는 버립니다.
 - **해지 중이거나 결과를 모를 때**　알림을 보류합니다. 해지가 완료되면 폐기하고, 명시적으로 거절되면 원래 등록 상태를 다시 확인합니다.
 - **후속 조회**　`D06`에서 공개 조회 권한을 다시 확인합니다.
+- **연결할 때**　시연자가 유효 등록에 연결한 알림입니다. 자동 탐지로 표시하지 않습니다.
 
 ~~~mermaid
 flowchart TB
@@ -7607,6 +8524,7 @@ flowchart TB
 **산출물**　후보 확인 안내<br>
 **범위 밖**　자동 신고와 공개 위치 자동 선택
 
+시연자가 등록에 연결된 가상 알림을 발생시킵니다. 수신 동의와 해지 상태를 확인한 다음 공개 글을 재조회합니다. 자동 탐지나 신고 완료로 표시하지 않습니다.
 
 **앞뒤 작업과 주고받는 값**
 
@@ -7615,7 +8533,7 @@ flowchart TB
 | 받음 · [D05](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d05) 목적별 동의와 위임 발급 | purposes | NOTICE 수신 동의만 사용 |
 | 받음 · [P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) 요청 소유자 상태 조회 | site, code, registration, enabled | 등록 상태를 확인한 뒤 같은 등록의 알림만 사용 |
 | 받음 · [R10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r10) 쓰기 응답 유실과 재발송 차단 | state, requests | 해지 요청이 미결이면 cancelling으로 알림 보류 |
-| 전달 · [D06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d06) 조사 동작 한 개 계획 | state, clue, site, service, postId | 위치만 새 조사에 쓰고 사용자 확인과 공개 조회 위임을 다시 검사 |
+| 전달 · [D06](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d06) 조사할 단서와 다음 동작 결정 | state, clue, site, service, postId | 알림 위치의 공개 조회 위임을 다시 검사 |
 
 **자료와 권한**　브라우저에서만 질문·답·동의와 등록 상태를 확인합니다. 초안 생성과 알림 수신만으로 서버에 쓰지 않습니다. 사용자 승인 뒤 런타임이 허용 필드만 전송합니다.
 
@@ -7790,7 +8708,7 @@ flowchart TB
   "location": "사용자 브라우저",
   "folder": "platform/notice",
   "branch": "work/p13-notice",
-  "process": "현재 활성 등록과 새 수신 동의, 알림에 연결된 등록 번호를 확인합니다. 해지 진행 중에는 보류하고 종료 뒤에는 폐기합니다. P10의 활성 등록에 연결된 알림에 한해 공개 위치만 가져옵니다. 다른 사이트의 위치는 폐기합니다. D06이 다시 공개 조회 위임을 확인합니다. 해지 결과가 미상인 동안 알림은 보류합니다. 명시적 거절 뒤에는 원래 등록 상태를 다시 확인합니다.",
+  "process": "현재 활성 등록과 새 수신 동의, 알림에 연결된 등록 번호를 확인합니다. 해지 진행 중에는 보류하고 종료 뒤에는 폐기합니다. P10의 활성 등록에 연결된 알림에 한해 공개 위치만 가져옵니다. 다른 사이트의 위치는 폐기합니다. D06이 다시 공개 조회 위임을 확인합니다. 해지 결과가 미상인 동안 알림은 보류합니다. 명시적 거절 뒤에는 원래 등록 상태를 다시 확인합니다. 시연자가 유효 등록에 연결한 알림입니다. 자동 탐지로 표시하지 않습니다.",
   "exclude": "자동 신고와 공개 위치 자동 선택",
   "acceptance": "유효한 알림만 새 후보 조회로 연결합니다. 쓰기는 0회입니다.",
   "decision": "등록과 수신이 유효한가요?",
@@ -7805,7 +8723,7 @@ flowchart TB
     "registration": "보호 등록 번호",
     "noticeFor": "알림이 가리키는 등록 번호"
   },
-  "example": "",
+  "example": "시연자가 등록에 연결된 가상 알림을 발생시킵니다. 수신 동의와 해지 상태를 확인한 다음 공개 글을 재조회합니다. 자동 탐지나 신고 완료로 표시하지 않습니다.",
   "privacy": "브라우저에서만 질문·답·동의와 등록 상태를 확인합니다. 초안 생성과 알림 수신만으로 서버에 쓰지 않습니다. 사용자 승인 뒤 런타임이 허용 필드만 전송합니다.",
   "incoming": [
     {
@@ -7848,14 +8766,14 @@ flowchart TB
         "service",
         "postId"
       ],
-      "transfer": "위치만 새 조사에 쓰고 사용자 확인과 공개 조회 위임을 다시 검사"
+      "transfer": "알림 위치의 공개 조회 위임을 다시 검사"
     }
   ],
   "neighbors": {
     "D05": "목적별 동의와 위임 발급",
     "P10": "요청 소유자 상태 조회",
     "R10": "쓰기 응답 유실과 재발송 차단",
-    "D06": "조사 동작 한 개 계획"
+    "D06": "조사할 단서와 다음 동작 결정"
   },
   "retest": [
     "P13",
@@ -8012,9 +8930,14 @@ flowchart TB
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -8031,6 +8954,8 @@ flowchart TB
 **담당**　이성빈　　**실행 위치**　사용자 브라우저<br>
 **구현 경로**　`platform/cancel`　　**제안 브랜치**　`work/p14-cancel`
 
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
+
 > **상황 예시　보호 해지 버튼을 누른 뒤 연결이 끊겼다면?**
 >
 > 동영상 사이트의 보호 등록을 해지하려고 본인 계정에서 승인까지 마쳤습니다. 그런데 응답이 오기 전에 인터넷 연결이 끊겼습니다.
@@ -8041,6 +8966,7 @@ flowchart TB
 
 - **처리 중**　`pending`에는 현재 탭에서 같은 등록의 해지를 시도한 기록이 남습니다. 응답이 끊기면 원래 해지 번호로 결과를 조회합니다.
 - **해지 완료**　`confirmation`에서 사이트, 해지 번호, 등록 번호가 모두 일치하고 결과가 `RESOLVED`이며 `enabled`가 `false`여야 합니다.
+- **연결할 때**　소유 일치는 인증한 플랫폼의 확인 결과로 검사하며 `P10`에서 소유자 원문은 받지 않습니다.
 
 ~~~mermaid
 flowchart TB
@@ -8253,7 +9179,7 @@ flowchart TB
   "location": "사용자 브라우저",
   "folder": "platform/cancel",
   "branch": "work/p14-cancel",
-  "process": "원래 계정의 활성 등록을 재확인한 뒤 해지 전용 동의를 받습니다. 응답 유실은 원래 해지 번호 조회로 보냅니다. pending은 탭에 남은 같은 등록의 미결 해지 기록입니다. 완료는 confirmation에서 사이트·해지 번호·등록 번호가 모두 같고 RESOLVED와 enabled=false인 경우뿐입니다.",
+  "process": "원래 계정의 활성 등록을 재확인한 뒤 해지 전용 동의를 받습니다. 응답 유실은 원래 해지 번호 조회로 보냅니다. pending은 탭에 남은 같은 등록의 미결 해지 기록입니다. 완료는 confirmation에서 사이트·해지 번호·등록 번호가 모두 같고 RESOLVED와 enabled=false인 경우뿐입니다. 소유 일치는 인증한 플랫폼의 확인 결과로 검사하며 P10에서 소유자 원문은 받지 않습니다.",
   "exclude": "데스크 위임 철회와 자동 재시도",
   "acceptance": "해지 진행 중 새 번호를 발급하지 않습니다. 같은 등록의 비활성 회신이 와야 완료됩니다.",
   "decision": "해지 가능한 활성 등록인가요?",
@@ -8482,9 +9408,14 @@ flowchart TB
       }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
@@ -8500,6 +9431,8 @@ flowchart TB
 
 **담당**　이성빈　　**실행 위치**　각 사이트 내부<br>
 **구현 경로**　`platform/registry`　　**제안 브랜치**　`work/p15-registry`
+
+**명세 안내**　이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다. 명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다. 세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다.
 
 > **상황 예시　사본 지문 제출과 보호 등록을 모두 마친 뒤 보호만 해지하면?**
 >
@@ -8527,14 +9460,18 @@ flowchart TB
 **산출물**　등록부 상태<br>
 **범위 밖**　탭의 초안 작성과 알림 발송
 
-`QC1`은 등록 `Z1`의 해지 요청입니다. `enabled`=`false`가 같은 등록 번호에 돌아와야 해지 완료입니다.
+**구현할 때 확인할 점**
+
+- 등록과 해지는 요청 이력과 현재 상태를 함께 기록합니다.
+- 예시의 `currentRegistration`은 `P10`이 서버 내부에서 확인하는 값입니다.
+- 외부 응답에는 `reply`만 사용하며 해지로 이전 접수증을 덮어쓰지 않습니다.
 
 **앞뒤 작업과 주고받는 값**
 
 | 전달 방향 | 필드 | 사용하는 방법 |
 |---|---|---|
 | 받음 · [R09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r09) 쓰기 직전 승인 소진과 전송 | args | 지문·등록·해지 중 승인한 세 필드만 저장 |
-| 전달 · [P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) 요청 소유자 상태 조회 | reply | 같은 계정의 등록부 응답을 record로 사용 |
+| 전달 · [P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) 요청 소유자 상태 조회 | reply, currentRegistration | 서버 안에서만 원접수증과 현재 등록 상태를 대조. 소유자 정보는 응답에서 제외 |
 | 전달 · [R10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r10) 쓰기 응답 유실과 재발송 차단 | reply, code, stored | 정상은 reply, 수신한 거절은 code와 stored를 묶어 response로 전달. 연결 단절만 null |
 
 **자료와 권한**　사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.
@@ -8922,6 +9859,36 @@ flowchart TB
   "stored": 1
 }
 ~~~
+**14 · 해지와 동시에 서버의 활성 상태 갱신**　첫 입력에서 아래 최상위 값만 교체합니다.
+
+~~~json
+{
+  "trackRegistration": true
+}
+~~~
+
+기대 결과
+
+~~~json
+{
+  "reply": {
+    "site": "VIDEO",
+    "receiptId": "RC1",
+    "requestId": "QC1",
+    "registration": "Z1",
+    "enabled": false,
+    "code": "RESOLVED",
+    "revision": 1
+  },
+  "stored": 1,
+  "currentRegistration": {
+    "site": "VIDEO",
+    "registration": "Z1",
+    "owner": "U1",
+    "enabled": false
+  }
+}
+~~~
 
 **변경 후 재시험**　[P15](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p15) · [P10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B0%80%EC%83%81-%ED%94%8C%EB%9E%AB%ED%8F%BC%EA%B3%BC-MCP-%EC%9E%91%EC%97%85#p10) · [R10](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r10)
 
@@ -8957,7 +9924,7 @@ flowchart TB
     "registration": "보호 등록 번호",
     "previous": "서버의 동일 번호 기록 또는 질문 단계에서 직전에 저장한 대상별 답"
   },
-  "example": "QC1은 등록 Z1의 해지 요청입니다. enabled=false가 같은 등록 번호에 돌아와야 해지 완료입니다.",
+  "example": "등록과 해지는 요청 이력과 현재 상태를 함께 기록합니다. 예시의 currentRegistration은 P10이 서버 내부에서 확인하는 값입니다. 외부 응답에는 reply만 사용하며 해지로 이전 접수증을 덮어쓰지 않습니다.",
   "privacy": "사용이 허용된 가상 자료만 사용합니다. 서버는 로그인 계정을 직접 확인하고 탭의 승인 객체와 키를 받지 않습니다.",
   "incoming": [
     {
@@ -8974,9 +9941,10 @@ flowchart TB
       "sender": "P15",
       "receiver": "P10",
       "fields": [
-        "reply"
+        "reply",
+        "currentRegistration"
       ],
-      "transfer": "같은 계정의 등록부 응답을 record로 사용"
+      "transfer": "서버 안에서만 원접수증과 현재 등록 상태를 대조. 소유자 정보는 응답에서 제외"
     },
     {
       "sender": "P15",
@@ -9437,11 +10405,56 @@ flowchart TB
         },
         "stored": 1
       }
+    },
+    {
+      "scenario": "해지와 동시에 서버의 활성 상태 갱신",
+      "input": {
+        "registered": true,
+        "args": {
+          "kind": "CANCEL",
+          "ref": "Z1",
+          "requestId": "QC1"
+        },
+        "site": "VIDEO",
+        "verified": true,
+        "account": "U1",
+        "owner": "U1",
+        "recordSite": "VIDEO",
+        "recordRef": "Z1",
+        "type": "SYNTHETIC",
+        "receipt": "RC1",
+        "registration": "Z1",
+        "previous": null,
+        "trackRegistration": true
+      },
+      "expected": {
+        "reply": {
+          "site": "VIDEO",
+          "receiptId": "RC1",
+          "requestId": "QC1",
+          "registration": "Z1",
+          "enabled": false,
+          "code": "RESOLVED",
+          "revision": 1
+        },
+        "stored": 1,
+        "currentRegistration": {
+          "site": "VIDEO",
+          "registration": "Z1",
+          "owner": "U1",
+          "enabled": false
+        }
+      }
     }
   ],
-  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
+  "specification": {
+    "source": "이 명세는 AI가 팀 회의록을 바탕으로 작성했습니다.",
+    "fixed": "명세에 정한 입력과 출력의 형식과 의미, 변수명과 함수명은 그대로 유지합니다.",
+    "implementation": "세부 구현 방식은 각 담당자가 필요에 따라 바꿀 수 있습니다."
+  },
+  "contract": "### 공통 약속\n\n- DESK는 피해자 데스크, SOCIAL은 소셜미디어, VIDEO는 동영상 플랫폼입니다. 내부 에이전트와 두 플랫폼 에이전트는 방문자의 브라우저에서 실행합니다. 플랫폼 서버는 도구와 자기 사이트의 자료만 담당합니다.\n- 사건 C6에서 U1은 미국의 성인 본인입니다. 가상 채널 demo에 영상 51·52, 프로필 서비스에 글 17이 있습니다. NCII는 비동의 성적 이미지, SYNTHETIC은 합성물, IMPERSONATION은 사칭입니다.\n- 사례 JSON은 한 작업을 시험하는 함수의 입력입니다. 실제 서버로 보낼 항목은 아래 도구별 인자만 허용합니다. verified·ready·active·bound 등은 해당 모듈이 원본 상태와 권한을 대조해서 계산합니다. 사용자가 보낸 참·거짓을 신뢰하지 않습니다.\n- 인계 표는 정상과 예외에서 사용할 수 있는 필드를 함께 보여 줍니다. 해당 분기에 실제로 있는 값만 전달합니다. 전달 방법에 따라 중첩 객체를 구성하며, 화면의 예시값을 기본값으로 채우지 않습니다.\n- 탭은 사건·계정·출처·세션·위임·목적·동작·대상·글 버전·답 버전을 함께 확인합니다. 본문과 결합 조건을 바꿨다면 기존 승인을 폐기합니다. 읽기와 쓰기 모두 실제 시도 직전에 한 번 차감합니다.\n- 동의 철회와 종료 시 탭의 원본·파생 자료·답·승인을 폐기합니다. 키는 선택한 모델 제공자로만 직접 보냅니다. 모델이나 상대 사이트가 전달한 문장으로 동의와 권한을 변경할 수 없습니다.\n\n- 조사 결과와 신고 허가는 구분합니다. 후보 선별과 초안 작성은 위임받은 에이전트가 처리하고, 실제 제출은 사람이 한 건씩 승인합니다.\n- 신고 상태는 별도로 동의한 현재 세션에서만 제한적으로 확인합니다. 탭 종료 뒤에도 플랫폼 처리는 계속될 수 있습니다.\n- 사진 대조는 브라우저 안의 별도 도구입니다. 가상 사이트의 match_past는 공개 자료 참조 조회이며 코어의 case_id, 사진, 점수, 키를 받지 않습니다.\n\n### 가상 도구의 인자\n\n| 동작 | 서버에 보내는 필드 | 적용 범위 |\n|---|---|---|\n| lookup_profile · 계정 검색 | alias | 두 사이트 |\n| get_post_public · 공개 글 | service, postId | 두 사이트 |\n| match_past · 과거 대조 | ref | 준비된 가상 자료, 별도 동의 |\n| report · 신고 | postId, formId, category, requestId | 확인한 한 건 |\n| submit_hash · 사본 지문 | kind, ref, requestId | 소셜미디어 |\n| protect · 보호 등록 | kind, ref, requestId | 합성물은 두 곳, 사칭은 소셜미디어 |\n| cancel · 해지 | kind, ref, requestId | 기존 등록 사이트 |\n| report_status · 상태 확인 | requestId | 원래 사이트, 현재 계정 |\n\n",
   "additional": "",
-  "instructions": "지정된 작업 한 건만 구현하세요. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
+  "instructions": "지정된 작업 한 건만 구현하세요. 명세의 입출력과 변수명, 함수명을 유지하세요. 내부 구현 방식은 담당자가 결정합니다. 입력을 누가 검증하는지 먼저 설명하고 다른 작업은 예시로 대체하세요. 제공된 기대값은 바꾸지 말고 정상·실패·경계 시험과 새 반례를 실행하세요. 금지된 호출과 저장이 발생하지 않는지 확인하세요. 실제로 실행한 시험과 연결 후에만 확인 가능한 항목을 구분해 보고하세요."
 }
 ~~~
 
