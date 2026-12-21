@@ -51,7 +51,7 @@ AI가 팀 회의록을 바탕으로 작성한 명세입니다. 명세에 정한 
 - [박준 · 얼굴 식별값과 지문 추출 발표](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EC%96%BC%EA%B5%B4-%EC%8B%9D%EB%B3%84%EA%B0%92%C2%B7%EC%A7%80%EB%AC%B8-%EC%B6%94%EC%B6%9C-%EB%B0%9C%ED%91%9C)
 - [이성빈 · 얼굴 임베딩으로 옆얼굴 찾기와 합성 흔적 검사](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EC%96%BC%EA%B5%B4-%EC%9E%84%EB%B2%A0%EB%94%A9%EC%9C%BC%EB%A1%9C-%EC%98%86%EC%96%BC%EA%B5%B4-%EC%B0%BE%EA%B8%B0%EC%99%80-%ED%95%A9%EC%84%B1-%ED%9D%94%EC%A0%81-%EA%B2%80%EC%82%AC)
 - [정승희 · 얼굴 임베딩 교차검증 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EC%96%BC%EA%B5%B4-%EC%9E%84%EB%B2%A0%EB%94%A9-%EA%B5%90%EC%B0%A8%EA%B2%80%EC%A6%9D-%EC%8B%9C%EC%97%B0) · [시연 코드와 실행 방법](https://github.com/TeamPLJ/open-agentic-web-challenge/tree/JungSH1129/face-embedding-demo)
-    - [얼굴 임베딩 교차검증 2차 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EC%96%BC%EA%B5%B4-%EC%9E%84%EB%B2%A0%EB%94%A9-%EA%B5%90%EC%B0%A8%EA%B2%80%EC%A6%9D-%EC%8B%9C%EC%97%B0-2%EC%B0%A8)
+    - [얼굴 임베딩 교차검증 재확인 및 SSC/PDQ 기반 분석·지문 처리 결과 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EC%96%BC%EA%B5%B4-%EC%9E%84%EB%B2%A0%EB%94%A9-%EA%B5%90%EC%B0%A8%EA%B2%80%EC%A6%9D-%EC%8B%9C%EC%97%B0-2%EC%B0%A8)
 - [에이전트 간 통신 규격(JSON)과 예제 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EA%B3%B5%EB%AA%A8%EC%A0%84-%EA%B3%B5%EC%8B%9D-%EB%AC%B8%EC%84%9C%EC%9D%98-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EA%B0%84-%ED%86%B5%EC%8B%A0-%EA%B7%9C%EA%B2%A9%28JSON%29-%EB%B6%84%EC%84%9D-%EB%B0%8F-%EC%98%88%EC%A0%9C-%EC%8B%9C%EC%97%B0-%EC%A0%95%EB%A6%AC)
 
 ## 초기 기획과 설계 기록
