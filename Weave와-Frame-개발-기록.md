@@ -36,7 +36,7 @@ flowchart TD
 
 그래서 [공유 명세](https://github.com/TeamPLJ/open-agentic-web-challenge/tree/bc3298ab6552bd2d67c4aa9ea7112180ce40bb22/docs/service-design/current)와 당시 [박준 님의 D01~05 병합본](https://github.com/TeamPLJ/open-agentic-web-challenge/tree/e7857d7323e47eba560f1f404f862a3c105b9779/src/desk), 정승희 님이 남긴 [공개 파일 검사](https://github.com/TeamPLJ/open-agentic-web-challenge/issues/28#issuecomment-7905537018)와 [에이전트 정의 검사](https://github.com/TeamPLJ/open-agentic-web-challenge/issues/28#issuecomment-7906649799)를 대조했습니다. 데스크 쪽은 시작·진술·캡처에서 읽은 글자·주소·동의의 예시 입력을 함수에 넣어 봤습니다. 당시 캡처는 문자 인식이 끝난 값부터 확인했고, 실행기 두 건은 위 댓글로 확인했습니다.
 
-제가 맡은 사이트에서는 **계정으로 글 목록을 찾는 일과 글 한 건을 보는 일을 분리**하고, 사람이 보는 화면과 에이전트가 읽는 결과가 같은 버전인지 먼저 확인하기로 했습니다. [12월 21일 회의 기록](https://github.com/TeamPLJ/team/issues/32)과 [사진 대조 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/얼굴-임베딩-교차검증-재확인-및-SSC-PDQ-기반-분석·지문-처리-결과-시연)도 함께 참고했습니다.
+제가 맡은 사이트에서는 **계정으로 글 목록을 찾는 일과 글 한 건을 보는 일을 분리**하고, 사람이 보는 화면과 에이전트가 읽는 결과가 같은 버전인지 먼저 확인하기로 했습니다. [12월 21일 회의 기록](https://github.com/TeamPLJ/team/issues/32)과 [사진 대조 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/얼굴-임베딩-교차검증-재확인-및-SSCD-PDQ-기반-분석·지문-처리-결과-시연)도 함께 참고했습니다.
 
 ## 12월 22일과 23일에 달라진 점
 
