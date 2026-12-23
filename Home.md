@@ -17,10 +17,6 @@ Team PLJ는 온라인에 퍼진 사진이나 영상의 삭제를 요청할 때 �
 - [정승희 · R01 구현](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r01) · [R02 기존 구현](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r02) · [얼굴·사본 대조와 시연 17개 티켓](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#core)
 - [팀 · 통합 시험, 규격 확인, 제출과 시연](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%86%B5%ED%95%A9-%EC%8B%9C%ED%97%98%EA%B3%BC-%EA%B3%B5%EB%AA%A8%EC%A0%84-%EC%A0%9C%EC%B6%9C)
 
-[12월 23일 회의록](https://github.com/TeamPLJ/team/issues/34) · [녹음 요약 29:03~35:13](https://github.com/TeamPLJ/team/issues/34#issuecomment-7977332651)
-
-정승희가 [R01](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r01)과 [R02](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#r02)를 먼저 구현했습니다. 박준은 R01을 확인하고 R02의 후속 구현과 R03~R11을 맡습니다. 코어에서 LLM 연결이 필요한 부분은 박준이 해당 이슈 댓글로 정승희에게 전달합니다.
-
 AI가 팀 회의록을 바탕으로 작성한 명세입니다. 명세에 정한 입출력의 형식과 의미, 변수명과 함수명은 유지합니다. 세부 구현 방식은 각 담당자가 결정합니다.
 
 사진 대조는 정승희 님이 구현한 [`61fa171` 버전](https://github.com/TeamPLJ/open-agentic-web-challenge/tree/61fa171d2219cae60ccf8193f7e77b53a2904716)을 기준으로 설계했습니다. [사진 대조](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%EB%B8%8C%EB%9D%BC%EC%9A%B0%EC%A0%80-%EB%9F%B0%ED%83%80%EC%9E%84%EA%B3%BC-%ED%86%B5%ED%95%A9-%EC%BD%94%EC%96%B4-%EC%9E%91%EC%97%85#k04-2)에서 찾은 사진은 조사 후보입니다. [D09](https://github.com/TeamPLJ/open-agentic-web-challenge/wiki/%ED%94%BC%ED%95%B4%EC%9E%90-%EB%8D%B0%EC%8A%A4%ED%81%AC-%EC%9E%91%EC%97%85#d09)에서 피해자의 진술과 게시물 정보를 대조해 신고 근거를 확인합니다.
