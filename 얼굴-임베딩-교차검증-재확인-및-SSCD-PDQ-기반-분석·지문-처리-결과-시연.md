@@ -116,7 +116,7 @@ AI 하나만 닮았다고 할 때는 얼굴 방향을 봅니다.
 - **정면 쪽 얼굴**이면 "불일치"입니다. 정면 쪽 본인 사진은 늘 AI 두 개가 모두 닮았다고 했기 때문입니다.
 - **옆얼굴**이면 SFace가 닮았다고 할 때만 "사람 확인"으로 보냅니다. 옆얼굴에서는 본인이어도 AuraFace 점수가 많이 떨어지기 때문입니다.
 
-이 두 가지는 처음 보는 31명으로 시험한 뒤 26/12/24에 더한 기준입니다. 아직 저장소(GitHub)의 코드에는 올리지 않았습니다.
+이 두 가지는 처음 보는 31명으로 시험한 뒤 26/12/24에 더한 기준입니다. 코드는 GitHub의 [JungSH1129/stricter-face-verdict](https://github.com/TeamPLJ/open-agentic-web-challenge/tree/JungSH1129/stricter-face-verdict) 브랜치에 있습니다.
 
 <details>
 <summary>더 자세히: 전체 판정 순서와 정확한 숫자</summary>
